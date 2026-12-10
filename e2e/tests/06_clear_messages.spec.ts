@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { Pool } from 'pg';
-import { selectUserByEmail } from '../lib/db/user';
+import { selectUserByEmail, approveUser } from '../lib/db/user';
 import { selectChatSessionByUserId as selectChatSessionsByUserId } from '../lib/db/chat_session';
 import { selectChatPromptsBySessionUUID } from '../lib/db/chat_prompt';
 import { selectChatMessagesBySessionUUID } from '../lib/db/chat_message';
@@ -36,6 +36,7 @@ test('after clear conversation, only system message remains', async ({ page }) =
   await page.getByTestId('repwd').locator('input').click();
   await page.getByTestId('repwd').locator('input').fill('@ThisIsATestPass5');
   await page.getByTestId('signup').click();
+  await approveUser(pool, test_email);
 
   // Wait for authentication to complete
   await page.waitForLoadState('networkidle');

@@ -5,7 +5,7 @@ interface StorageData<T> {
   expire: number | null
 }
 
-export function createLocalStorage(options?: { expire?: number | null; crypto?: boolean }) {
+export function createLocalStorage(options?: { expire?: number | null, crypto?: boolean }) {
   const DEFAULT_CACHE_TIME = 60 * 60 * 24 * 7
 
   const { expire, crypto } = Object.assign(
@@ -19,7 +19,7 @@ export function createLocalStorage(options?: { expire?: number | null; crypto?: 
   function set<T>(key: string, data: T) {
     const storageData: StorageData<T> = {
       data,
-      expire: expire !== null ? new Date().getTime() + expire * 1000 : null,
+      expire: expire !== null ? Date.now() + expire * 1000 : null,
     }
 
     const json = crypto ? enCrypto(storageData) : JSON.stringify(storageData)

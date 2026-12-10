@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomEmail } from '../lib/sample';
 import { Pool } from 'pg';
-import { selectUserByEmail } from '../lib/db/user';
+import { selectUserByEmail, approveUser } from '../lib/db/user';
 import { selectWorkspacesByUserId, selectWorkspaceByUuid, countSessionsInWorkspace } from '../lib/db/chat_workspace';
 import { selectChatSessionByUserId } from '../lib/db/chat_session';
 import { db_config } from '../lib/db/config';
@@ -20,6 +20,7 @@ test('workspace management - create workspace and manage sessions', async ({ pag
   await page.getByTestId('repwd').locator('input').click();
   await page.getByTestId('repwd').locator('input').fill('@ThisIsATestPass5');
   await page.getByTestId('signup').click();
+  await approveUser(pool, test_email);
 
   await page.waitForSelector('[data-testid="chat-settings-button"]', { timeout: 10000 });
   await page.waitForSelector('#message_textarea textarea', { timeout: 10000 });

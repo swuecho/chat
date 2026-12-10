@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import mermaid from 'mermaid'
 import hljs from 'highlight.js'
-import { type Artifact } from '@/typings/chat'
+import type { Artifact } from '@/typings/chat'
 import { sanitizeHtml, sanitizeHtmlDocument, sanitizeSvg } from '@/utils/sanitize'
 import { t } from '@/locales'
 
@@ -21,7 +21,7 @@ const sanitizedSvg = computed(() => sanitizeSvg(props.artifact.content))
 const mermaidContent = ref<HTMLElement>()
 const mermaidError = ref('')
 const mermaidLoading = ref(false)
-const mermaidRenderId = `artifact-mermaid-${props.artifact.uuid.replace(/[^a-zA-Z0-9_-]/g, '')}-${Math.random().toString(36).slice(2)}`
+const mermaidRenderId = `artifact-mermaid-${props.artifact.uuid.replace(/[^\w-]/g, '')}-${Math.random().toString(36).slice(2)}`
 
 mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' })
 

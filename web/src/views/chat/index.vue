@@ -34,9 +34,9 @@ const sessionUuid = computed(() => {
 watch(workspaceUuid, (newWorkspaceUuid, oldWorkspaceUuid) => {
   // Only update if workspace actually changed and not during initial navigation
   if (newWorkspaceUuid
-      && newWorkspaceUuid !== oldWorkspaceUuid
-      && newWorkspaceUuid !== workspaceStore.activeWorkspace?.uuid
-      && !sessionStore.isSwitchingSession) {
+    && newWorkspaceUuid !== oldWorkspaceUuid
+    && newWorkspaceUuid !== workspaceStore.activeWorkspace?.uuid
+    && !sessionStore.isSwitchingSession) {
     console.log('Setting active workspace from URL:', newWorkspaceUuid)
     workspaceStore.setActiveWorkspace(newWorkspaceUuid)
   }

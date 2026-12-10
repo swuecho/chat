@@ -35,7 +35,7 @@ function handleChatHome() {
 }
 
 const { mutate } = useMutation({
-  mutationFn: (variables: { uuid: string; title: string }) => updateChatSnapshot({
+  mutationFn: (variables: { uuid: string, title: string }) => updateChatSnapshot({
     path: { uuid: variables.uuid },
     body: { title: variables.title },
   }),

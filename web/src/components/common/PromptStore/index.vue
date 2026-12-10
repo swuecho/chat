@@ -130,9 +130,9 @@ const modifyPromptTemplate = () => {
   changeShowModal('')
 }
 
-const deletePromptTemplate = (row: { key: string; value: string }) => {
+const deletePromptTemplate = (row: { key: string, value: string }) => {
   promptList.value = [
-    ...promptList.value.filter((item: { key: string; value: string }) => item.key !== row.key),
+    ...promptList.value.filter((item: { key: string, value: string }) => item.key !== row.key),
   ] as never
   message.success('删除 Prompt 成功')
 }
@@ -190,7 +190,8 @@ const downloadPromptTemplate = async () => {
       .then(response => response.json())
       .then((jsonData) => {
         tempPromptValue.value = JSON.stringify(jsonData)
-      }).then(() => {
+      })
+      .then(() => {
         importPromptTemplate()
       })
   }
@@ -202,7 +203,7 @@ const downloadPromptTemplate = async () => {
 // 移动端自适应相关
 const renderTemplate = () => {
   const [keyLimit, valueLimit] = isMobile.value ? [6, 9] : [15, 50]
-  return promptList.value.map((item: { key: string; value: string }) => {
+  return promptList.value.map((item: { key: string, value: string }) => {
     const factor = isASCII(item.key) ? 10 : 1
     return {
       renderKey: item.key.length <= keyLimit ? item.key : `${item.key.substring(0, keyLimit * factor)}...`,

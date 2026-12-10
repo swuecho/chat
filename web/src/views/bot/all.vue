@@ -11,6 +11,7 @@ import type { SnapshotListHttpResponse } from '@/api/generated_client'
 import { t } from '@/locales'
 import { useAuthStore } from '@/store'
 import Permission from '@/views/components/Permission.vue'
+
 const authStore = useAuthStore()
 const router = useRouter()
 
@@ -70,7 +71,7 @@ function handleDelete(post: Snapshot.PostLink) {
         await refreshSnapshot()
         message.success(t('chat_snapshot.deleteSuccess'))
       }
-      catch (error: any) {
+      catch {
         message.error(t('chat_snapshot.deleteFailed'))
       }
     },
@@ -133,7 +134,7 @@ async function findBotById() {
     botIdSearch.value = ''
     await router.push(`/bot/${botId}`)
   }
-  catch (error) {
+  catch {
     message.error(t('bot.notFound'))
   }
   finally {
@@ -189,7 +190,7 @@ async function findBotById() {
       </div>
     </header>
     <Permission :visible="needPermission" />
-    <div id="scrollRef" ref="scrollRef" class="h-full overflow-hidden overflow-y-auto">
+    <div id="scrollRef" class="h-full overflow-hidden overflow-y-auto">
       <div class="max-w-screen-xl px-4 py-8 mx-auto">
         <div
           v-for="[yearMonth, postsOfYearMonth] in Object.entries(postsByYearMonth)" :key="yearMonth"

@@ -8,6 +8,7 @@ import { getSnapshotPostLinks } from '@/service/snapshot'
 import { t } from '@/locales'
 import { useAuthStore } from '@/store'
 import Permission from '@/views/components/Permission.vue'
+
 const dialog = useDialog()
 const message = useMessage()
 const searchVisible = ref(false)
@@ -96,7 +97,7 @@ function handleDelete(post: Snapshot.PostLink) {
     <NModal v-model:show="searchVisible" preset="dialog">
       <Search />
     </NModal>
-    <div id="scrollRef" ref="scrollRef" class="h-full overflow-hidden overflow-y-auto">
+    <div id="scrollRef" class="h-full overflow-hidden overflow-y-auto">
       <Permission :visible="needPermission" />
       <div v-if="!needPermission" class="max-w-screen-xl px-4 py-8 mx-auto">
         <div

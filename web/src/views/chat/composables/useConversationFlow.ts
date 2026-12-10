@@ -1,4 +1,5 @@
-import { type Ref, ref } from 'vue'
+import { ref } from 'vue'
+import type { Ref } from 'vue'
 import { v7 as uuidv7 } from 'uuid'
 import { useStreamHandling } from './useStreamHandling'
 import { useErrorHandling } from './useErrorHandling'

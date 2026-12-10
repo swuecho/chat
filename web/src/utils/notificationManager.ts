@@ -151,7 +151,7 @@ class NotificationManager {
     return this.show({ title, message, type: 'info', enhanced: true, ...options })
   }
 
-  persistent(message: string, type: 'error' | 'warning' | 'info' = 'error', action?: { text: string; onClick: () => void }): string {
+  persistent(message: string, type: 'error' | 'warning' | 'info' = 'error', action?: { text: string, onClick: () => void }): string {
     return this.show({
       message,
       type,
@@ -249,7 +249,7 @@ export function showInfoNotification(message: string, options?: Omit<Notificatio
   return notificationManager.info(message, options)
 }
 
-export function showPersistentNotification(message: string, type: 'error' | 'warning' | 'info' = 'error', action?: { text: string; onClick: () => void }): string {
+export function showPersistentNotification(message: string, type: 'error' | 'warning' | 'info' = 'error', action?: { text: string, onClick: () => void }): string {
   return notificationManager.persistent(message, type, action)
 }
 

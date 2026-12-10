@@ -201,13 +201,12 @@ function handleUseQuestion(question: string) {
     <HeaderMobile v-if="isMobile" @add-chat="handleAdd" @snapshot="handleSnapshot" @toggle="showModal = true" />
     <main class="flex-1 overflow-hidden flex flex-col">
       <NModal
-        ref="sessionConfigModal"
         v-model:show="showModal"
         :title="$t('chat.sessionConfig')"
         preset="dialog"
         :style="{ maxWidth: '800px', width: '90%' }"
       >
-        <SessionConfig id="session-config" ref="sessionConfig" :uuid="sessionUuid" />
+        <SessionConfig id="session-config" :uuid="sessionUuid" />
       </NModal>
       <div class="flex items-center justify-center px-3 pt-3 pb-2">
         <div class="w-full md:w-1/3 max-w-[22rem]">

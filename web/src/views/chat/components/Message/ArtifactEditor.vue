@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { NButton, NInput, NSelect, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 
-const props = defineProps<{ modelValue: string; language: string; title?: string }>()
+const props = defineProps<{ modelValue: string, language: string, title?: string }>()
 const emit = defineEmits<{
   'update:modelValue': [value: string]
   'update:language': [value: string]
@@ -33,7 +33,7 @@ async function copyContent() {
 function downloadContent() {
   const extensions: Record<string, string> = { javascript: 'js', typescript: 'ts', python: 'py', markdown: 'md', text: 'txt' }
   const extension = extensions[props.language] || props.language || 'txt'
-  const safeTitle = (props.title || 'artifact').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'artifact'
+  const safeTitle = (props.title || 'artifact').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'artifact'
   const url = URL.createObjectURL(new Blob([content.value], { type: 'text/plain;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url

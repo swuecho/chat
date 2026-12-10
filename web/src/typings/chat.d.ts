@@ -1,106 +1,104 @@
 declare namespace Chat {
 
-	interface Artifact {
-		uuid: string
-		type: string // 'code', 'html', 'svg', 'mermaid', 'json', 'markdown'
-		title: string
-		content: string
-		language?: string // for code artifacts
-	}
+  interface Artifact {
+    uuid: string
+    type: string // 'code', 'html', 'svg', 'mermaid', 'json', 'markdown'
+    title: string
+    content: string
+    language?: string // for code artifacts
+  }
 
-	type MessageTransport = import('../api/generated/types.gen').SimpleChatMessage
-	interface Message extends Partial<MessageTransport> {
-		uuid: MessageTransport['uuid'],
-		dateTime: string
-		text: string
-		model?: string
-		inversion?: boolean
-		error?: boolean
-		loading?: boolean
-		isPrompt?: boolean
-		isPin?: boolean
-		artifacts?: Artifact[]
-		suggestedQuestions?: string[]
-		suggestedQuestionsLoading?: boolean
-		suggestedQuestionsBatches?: string[][]
-		currentSuggestedQuestionsBatch?: number
-		suggestedQuestionsGenerating?: boolean
-	}
+  type MessageTransport = import('../api/generated/types.gen').SimpleChatMessage
+  interface Message extends Partial<MessageTransport> {
+    uuid: MessageTransport['uuid']
+    dateTime: string
+    text: string
+    model?: string
+    inversion?: boolean
+    error?: boolean
+    loading?: boolean
+    isPrompt?: boolean
+    isPin?: boolean
+    artifacts?: Artifact[]
+    suggestedQuestions?: string[]
+    suggestedQuestionsLoading?: boolean
+    suggestedQuestionsBatches?: string[][]
+    currentSuggestedQuestionsBatch?: number
+    suggestedQuestionsGenerating?: boolean
+  }
 
-	type SessionTransport = import('../api/generated/types.gen').ChatSessionHttpResponse
-	interface Session extends Partial<SessionTransport> {
-		uuid: SessionTransport['uuid']
-		title: string
-		isEdit: boolean
-		maxLength?: number
-		temperature?: number
-		model?: string
-		topP?: number
-		n?: number
-		summarizeMode?: boolean
-		exploreMode?: boolean
-		artifactEnabled?: boolean
-		workspaceUuid?: string
-	}
+  type SessionTransport = import('../api/generated/types.gen').ChatSessionHttpResponse
+  interface Session extends Partial<SessionTransport> {
+    uuid: SessionTransport['uuid']
+    title: string
+    isEdit: boolean
+    maxLength?: number
+    temperature?: number
+    model?: string
+    topP?: number
+    n?: number
+    summarizeMode?: boolean
+    exploreMode?: boolean
+    artifactEnabled?: boolean
+    workspaceUuid?: string
+  }
 
-	type Workspace = import('../api/generated/types.gen').WorkspaceResponse & { isTitleModel?: boolean }
+  type Workspace = import('../api/generated/types.gen').WorkspaceResponse & { isTitleModel?: boolean }
 
-	interface ActiveSession {
-		sessionUuid: string | null
-		workspaceUuid: string | null
-	}
+  interface ActiveSession {
+    sessionUuid: string | null
+    workspaceUuid: string | null
+  }
 
-	interface ChatState {
-		activeSession: ActiveSession
-		workspaceActiveSessions: { [workspaceUuid: string]: string } // workspaceUuid -> sessionUuid
-		workspaces: Workspace[]
-		workspaceHistory: { [workspaceUuid: string]: Session[] } // workspaceUuid -> Session[]
-		chat: { [uuid: string]: Message[] }
-	}
+  interface ChatState {
+    activeSession: ActiveSession
+    workspaceActiveSessions: { [workspaceUuid: string]: string } // workspaceUuid -> sessionUuid
+    workspaces: Workspace[]
+    workspaceHistory: { [workspaceUuid: string]: Session[] } // workspaceUuid -> Session[]
+    chat: { [uuid: string]: Message[] }
+  }
 
-	interface ConversationRequest {
-		uuid?: string,
-		conversationId?: string
-		parentMessageId?: string
-	}
+  interface ConversationRequest {
+    uuid?: string
+    conversationId?: string
+    parentMessageId?: string
+  }
 
-	interface ConversationResponse {
-		conversationId: string
-		detail: {
-			// rome-ignore lint/suspicious/noExplicitAny: <explanation>
-			choices: { finish_reason: string; index: number; logprobs: any; text: string }[]
-			created: number
-			id: string
-			model: string
-			object: string
-			usage: { completion_tokens: number; prompt_tokens: number; total_tokens: number }
-		}
-		id: string
-		parentMessageId: string
-		role: string
-		text: string
-	}
+  interface ConversationResponse {
+    conversationId: string
+    detail: {
+      // rome-ignore lint/suspicious/noExplicitAny: <explanation>
+      choices: { finish_reason: string, index: number, logprobs: any, text: string }[]
+      created: number
+      id: string
+      model: string
+      object: string
+      usage: { completion_tokens: number, prompt_tokens: number, total_tokens: number }
+    }
+    id: string
+    parentMessageId: string
+    role: string
+    text: string
+  }
 
-	type ChatModel = import('../api/generated/types.gen').ChatModelHttpResponse
+  type ChatModel = import('../api/generated/types.gen').ChatModelHttpResponse
 
-	type ChatModelPrivilege = import('../api/generated/types.gen').ChatModelPrivilege
+  type ChatModelPrivilege = import('../api/generated/types.gen').ChatModelPrivilege
 
-	interface Comment {
-		uuid: string
-		chatMessageUuid: string
-		content: string
-		createdAt: string
-		authorUsername: string
-	}
-
-
+  interface Comment {
+    uuid: string
+    chatMessageUuid: string
+    content: string
+    createdAt: string
+    authorUsername: string
+  }
 
 }
 
 declare namespace Snapshot {
-	interface PostLink {
-		uuid: string;
-		date: string;
-		title: string;
-	}
+  interface PostLink {
+    uuid: string
+    date: string
+    title: string
+  }
 }

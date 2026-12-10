@@ -220,7 +220,7 @@ async function handleSubmit() {
   try {
     normalizedColor = normalizeColor(formData.value.color)
   }
-  catch (error) {
+  catch {
     message.error(t('workspace.invalidColor'))
     return
   }

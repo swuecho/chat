@@ -65,7 +65,7 @@ export const useAuthStore = defineStore('auth-store', {
           this.removeExpiresIn()
         }
       }
-      catch (error) {
+      catch {
         // Clear invalid state on error
         this.removeToken()
         this.removeExpiresIn()

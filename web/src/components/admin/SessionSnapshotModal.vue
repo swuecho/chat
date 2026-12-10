@@ -92,7 +92,7 @@ function formatMessageDate(dateString: string) {
     }
     return displayLocaleDate(date.toISOString())
   }
-  catch (error) {
+  catch {
     console.warn('Invalid date format:', dateString)
     return dateString
   }
@@ -172,7 +172,6 @@ watch(error, (newError) => {
                   <!-- Message Text -->
                   <div class="message-content">
                     <TextComponent
-                      ref="textRef"
                       :inversion="chatMessage.inversion"
                       :error="chatMessage.error"
                       :text="chatMessage.text"

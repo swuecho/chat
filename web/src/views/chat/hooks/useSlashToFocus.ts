@@ -1,5 +1,6 @@
 // src/composables/useSlashToFocus.ts
-import { type Ref, onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted } from 'vue'
+import type { Ref } from 'vue'
 
 /**
  * Custom composable to intercept the '/' key globally and focus a target input.
@@ -20,7 +21,7 @@ export function useSlashToFocus(targetInputRef: Ref<HTMLInputElement | null>): v
       // Compare the raw target element with the active element
       const isTypingInInput = activeElement && (
         activeElement.tagName === 'INPUT'
-                                || activeElement.tagName === 'TEXTAREA')
+        || activeElement.tagName === 'TEXTAREA')
 
       if (isTypingInInput)
         return

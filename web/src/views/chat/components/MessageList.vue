@@ -9,6 +9,7 @@ import { updateChatData } from '@/api/content'
 import { useCopyCode } from '@/views/chat/hooks/useCopyCode'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
+
 const props = defineProps({
   sessionUuid: {
     type: String,

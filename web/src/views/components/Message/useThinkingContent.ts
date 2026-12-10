@@ -78,7 +78,7 @@ export function useThinkingContent(
 
 // Composable for managing multiple thinking contents
 export function useMultipleThinkingContent(
-  texts: Array<{ id: string; text: string }>,
+  texts: Array<{ id: string, text: string }>,
   options: UseThinkingContentOptions = {},
 ) {
   const thinkingStates = ref(new Map<string, ThinkingComposableReturn>())

@@ -34,7 +34,7 @@ const collapsed: Ref<boolean> = ref(isMobile.value)
 const activeKey = ref(currentRoute.name?.toString())
 
 const pageDetails = computed(() => {
-  const details: Record<string, { title: string; description: string }> = {
+  const details: Record<string, { title: string, description: string }> = {
     [USER_ROUTE]: {
       title: t('admin.userMessage'),
       description: t('admin.shell.usersDescription'),

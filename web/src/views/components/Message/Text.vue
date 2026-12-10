@@ -8,6 +8,7 @@ import ThinkingRenderer from './ThinkingRenderer.vue'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
 import { escapeBrackets, escapeDollarNumber } from '@/utils/string'
+
 interface Props {
   inversion?: boolean // user message is inversioned (on the right side)
   error?: boolean

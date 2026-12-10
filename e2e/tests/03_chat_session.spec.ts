@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { randomEmail } from '../lib/sample';
 import { Pool } from 'pg';
-import { selectUserByEmail } from '../lib/db/user';
+import { selectUserByEmail, approveUser } from '../lib/db/user';
 import { selectChatSessionByUserId as selectChatSessionsByUserId } from '../lib/db/chat_session';
 import { db_config } from '../lib/db/config';
 
@@ -21,6 +21,7 @@ test('test', async ({ page }) => {
   await page.getByTestId('repwd').locator('input').click();
   await page.getByTestId('repwd').locator('input').fill('@ThisIsATestPass5');
   await page.getByTestId('signup').click();
+  await approveUser(pool, test_email);
 
   await page.waitForTimeout(1000);;
   await page.getByTestId('edit_session_topic').click();

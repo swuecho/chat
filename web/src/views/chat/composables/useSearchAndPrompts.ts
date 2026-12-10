@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { type OnSelect } from 'naive-ui/es/auto-complete/src/interface'
+import type { OnSelect } from 'naive-ui/es/auto-complete/src/interface'
 import { useDebounce } from './usePerformanceOptimizations'
 import { usePromptStore, useSessionStore } from '@/store'
 

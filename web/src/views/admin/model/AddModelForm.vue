@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { NButton, NForm, NFormItem, NInput, NSelect, NSwitch, useMessage } from 'naive-ui'
 import { useChatModels } from '@/hooks/useChatModels'
 import { t } from '@/locales'
-import { API_TYPES, API_TYPE_OPTIONS, type ApiType } from '@/constants/apiTypes'
+import { API_TYPES, API_TYPE_OPTIONS } from '@/constants/apiTypes'
+import type { ApiType } from '@/constants/apiTypes'
 
 const emit = defineEmits<Emit>()
 

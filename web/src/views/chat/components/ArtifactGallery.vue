@@ -130,7 +130,7 @@ const editArtifact = (artifact: ArtifactRecord) => {
 const downloadArtifact = (artifact: ArtifactRecord) => {
   const extensions: Record<string, string> = { javascript: 'js', typescript: 'ts', python: 'py', markdown: 'md', text: 'txt' }
   const extension = extensions[artifact.language || ''] || artifact.language || artifact.type || 'txt'
-  const filename = (artifact.title || 'artifact').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'artifact'
+  const filename = (artifact.title || 'artifact').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'artifact'
   const url = URL.createObjectURL(new Blob([artifact.content], { type: 'text/plain;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url

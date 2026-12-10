@@ -21,7 +21,7 @@ const name = ref(userInfo.value.name || t('setting.defaultName'))
 
 const description = ref(userInfo.value.description || t('setting.defaultDesc'))
 
-const themeOptions: { label: string; key: Theme; icon: string }[] = [
+const themeOptions: { label: string, key: Theme, icon: string }[] = [
   {
     label: 'Auto',
     key: 'auto',
@@ -54,7 +54,7 @@ onMounted(async () => {
     const response = await createLongLivedToken()
     apiToken.value = response.accessToken
   }
-  catch (error) {
+  catch {
     ms.error('Error fetching API token')
   }
 })

@@ -1,4 +1,5 @@
-import { type Ref, ref } from 'vue'
+import { ref } from 'vue'
+import type { Ref } from 'vue'
 import { useStreamHandling } from './useStreamHandling'
 import { nowISO } from '@/utils/date'
 import type { AnswerStreamEvent } from '@/utils/sse'
@@ -19,7 +20,7 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
     index: number,
     chat: any,
     dataSources: any[],
-  ): Promise<{ updateIndex: number; isRegenerate: boolean; targetChatUuid: string }> {
+  ): Promise<{ updateIndex: number, isRegenerate: boolean, targetChatUuid: string }> {
     const sessionUuid = sessionUuidRef.value
     if (!sessionUuid)
       return { updateIndex: index, isRegenerate: true, targetChatUuid: chat.uuid }
@@ -54,7 +55,7 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
   async function handleUserMessageRegenerate(
     index: number,
     dataSources: any[],
-  ): Promise<{ updateIndex: number; isRegenerate: boolean; targetChatUuid: string }> {
+  ): Promise<{ updateIndex: number, isRegenerate: boolean, targetChatUuid: string }> {
     const sessionUuid = sessionUuidRef.value
     if (!sessionUuid)
       return { updateIndex: index, isRegenerate: false, targetChatUuid: dataSources[index]?.uuid || '' }
