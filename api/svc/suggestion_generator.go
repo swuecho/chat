@@ -2,6 +2,8 @@ package svc
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -69,12 +71,7 @@ Conversation context:
 // callLLMForSuggestions picks a model and asks it for follow-up questions.
 // Failures are logged and yield no suggestions; they never fail the chat.
 func (s *LLMSuggestionGenerator) callLLMForSuggestions(ctx context.Context, prompt string) string {
-	allModels, err := s.q.ListChatModels(ctx)
-	if err != nil {
-		slog.Warn("Failed to list models for suggestions", "error", err)
-		return ""
-	}
-	model, ok := selectSuggestionModel(allModels)
+	model, ok := s.suggestionModel(ctx)
 	if !ok {
 		slog.Warn("No enabled models available for suggestions")
 		return ""
@@ -98,7 +95,26 @@ func (s *LLMSuggestionGenerator) callLLMForSuggestions(ctx context.Context, prom
 
 const suggestionTimeout = 30 * time.Second
 
-// selectSuggestionModel prefers fast, cheap models, then any Gemini or GPT
+// suggestionModel returns the admin-selected suggestion model, falling back to
+// the name-based heuristic when none is selected or it is disabled.
+func (s *LLMSuggestionGenerator) suggestionModel(ctx context.Context) (sqlc_queries.ChatModel, bool) {
+	selected, err := s.q.GetSuggestionChatModel(ctx)
+	if err == nil {
+		return selected, true
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		slog.Warn("Failed to load selected suggestion model", "error", err)
+	}
+	allModels, err := s.q.ListChatModels(ctx)
+	if err != nil {
+		slog.Warn("Failed to list models for suggestions", "error", err)
+		return sqlc_queries.ChatModel{}, false
+	}
+	return selectSuggestionModel(allModels)
+}
+
+// selectSuggestionModel is the fallback when no suggestion model is selected.
+// It prefers fast, cheap models, then any Gemini or GPT
 // model, then any enabled model.
 func selectSuggestionModel(models []sqlc_queries.ChatModel) (sqlc_queries.ChatModel, bool) {
 	preferences := []func(sqlc_queries.ChatModel) bool{

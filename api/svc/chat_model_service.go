@@ -42,16 +42,16 @@ type UpdateChatModelInput struct {
 }
 
 type ChatModel struct {
-	ID                                                         int32
-	Name, Label, URL, APIAuthHeader, APIAuthKey, APIType       string
-	IsDefault, IsEnable, IsTitleModel, EnablePerModelRateLimit bool
-	UserID, OrderNumber, HTTPTimeout                           int32
+	ID                                                                            int32
+	Name, Label, URL, APIAuthHeader, APIAuthKey, APIType                          string
+	IsDefault, IsEnable, IsTitleModel, IsSuggestionModel, EnablePerModelRateLimit bool
+	UserID, OrderNumber, HTTPTimeout                                              int32
 }
 
 func chatModelFromRecord(m sqlc_queries.ChatModel) ChatModel {
 	return ChatModel{ID: m.ID, Name: m.Name, Label: m.Label, URL: m.Url, APIAuthHeader: m.ApiAuthHeader,
 		APIAuthKey: m.ApiAuthKey, APIType: m.ApiType, IsDefault: m.IsDefault, IsEnable: m.IsEnable,
-		IsTitleModel: m.IsTitleModel, EnablePerModelRateLimit: m.EnablePerModeRatelimit, UserID: m.UserID,
+		IsTitleModel: m.IsTitleModel, IsSuggestionModel: m.IsSuggestionModel, EnablePerModelRateLimit: m.EnablePerModeRatelimit, UserID: m.UserID,
 		OrderNumber: m.OrderNumber, HTTPTimeout: m.HttpTimeOut}
 }
 
@@ -119,5 +119,15 @@ func (s *ChatModelService) TitleModel(ctx context.Context) (ChatModel, error) {
 
 func (s *ChatModelService) SetTitleModel(ctx context.Context, modelID, userID int32) (ChatModel, error) {
 	m, err := s.q.SetTitleChatModel(ctx, sqlc_queries.SetTitleChatModelParams{ModelID: modelID, UserID: userID})
+	return chatModelFromRecord(m), err
+}
+
+func (s *ChatModelService) SuggestionModel(ctx context.Context) (ChatModel, error) {
+	m, err := s.q.GetSuggestionChatModel(ctx)
+	return chatModelFromRecord(m), err
+}
+
+func (s *ChatModelService) SetSuggestionModel(ctx context.Context, modelID, userID int32) (ChatModel, error) {
+	m, err := s.q.SetSuggestionChatModel(ctx, sqlc_queries.SetSuggestionChatModelParams{ModelID: modelID, UserID: userID})
 	return chatModelFromRecord(m), err
 }

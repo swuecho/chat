@@ -24,6 +24,7 @@ type AuthUser struct {
 	IsStaff     bool      `json:"isStaff"`
 	IsActive    bool      `json:"isActive"`
 	DateJoined  time.Time `json:"dateJoined"`
+	IsApproved  bool      `json:"isApproved"`
 }
 
 type AuthUserManagement struct {
@@ -116,6 +117,7 @@ type ChatModel struct {
 	IsEnable               bool          `json:"isEnable"`
 	ApiType                string        `json:"apiType"`
 	IsTitleModel           bool          `json:"isTitleModel"`
+	IsSuggestionModel      bool          `json:"isSuggestionModel"`
 }
 
 type ChatPrompt struct {

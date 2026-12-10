@@ -19,6 +19,18 @@ type UserStat struct {
 	TotalChatMessages3DaysTokenCount int64  `json:"totalChatMessages3DaysTokenCount"`
 	AvgChatMessages3DaysTokenCount   int64  `json:"avgChatMessages3DaysTokenCount"`
 	RateLimit                        int32  `json:"rateLimit"`
+	IsApproved                       bool   `json:"isApproved"`
+}
+
+// UserApprovalRequest approves or revokes a user's access to LLM requests.
+type UserApprovalRequest struct {
+	Email    string `json:"email"`
+	Approved bool   `json:"approved"`
+}
+
+type userApprovalHTTPResponse struct {
+	Email    string `json:"email"`
+	Approved bool   `json:"approved"`
 }
 
 type RateLimitRequest struct {
@@ -80,6 +92,7 @@ func (h *AuthUserHandler) UserStatHandler(w http.ResponseWriter, r *http.Request
 			TotalChatMessages3DaysTokenCount: v.TotalTokenCount3Days,
 			AvgChatMessages3DaysTokenCount:   avg,
 			RateLimit:                        v.RateLimit,
+			IsApproved:                       v.IsApproved,
 		}
 	}
 

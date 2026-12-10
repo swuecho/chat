@@ -22,6 +22,7 @@ type chatModelHTTPResponse struct {
 	IsEnable                bool   `json:"isEnable"`
 	APIType                 string `json:"apiType"`
 	IsTitleModel            bool   `json:"isTitleModel"`
+	IsSuggestionModel       bool   `json:"isSuggestionModel"`
 }
 
 type authUserHTTPResponse struct {

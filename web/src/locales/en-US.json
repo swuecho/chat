@@ -20,7 +20,8 @@
       "modelsDescription": "Configure the models available in your chat experience.",
       "openChat": "Open chat",
       "rateLimitsDescription": "Set model-specific usage limits for individual users.",
-      "titleModelDescription": "Choose the model used to generate conversation titles.",
+      "taskModels": "Task models",
+      "taskModelsDescription": "Choose the models used for conversation titles and explore-mode follow-up questions.",
       "usersDescription": "Review accounts, usage, and access limits."
     },
     "activityHistory": "Activity History",
@@ -56,6 +57,11 @@
       "title_model_placeholder": "Select an enabled model",
       "title_model_update_failed": "Failed to update title generation model",
       "title_model_update_success": "Title generation model updated",
+      "suggestion_model": "Suggestion model",
+      "suggestion_model_description": "Used to generate follow-up questions in explore mode. If none is selected, a model is picked automatically.",
+      "suggestion_model_placeholder": "Select an enabled model",
+      "suggestion_model_update_failed": "Failed to update suggestion model",
+      "suggestion_model_update_success": "Suggestion model updated",
       "populate_form": "Populate Form",
       "update_failed": "Update failed",
       "update_success": "Update success",
@@ -87,6 +93,7 @@
     "per_model_rate_limit_title": "Model Throttling",
     "permission": "Permission",
     "rateLimit": "Rate Limit",
+    "approved": "Approved",
     "rateLimit10Min": "Message Limit (10 minutes)",
     "rate_limit": "Session Count (10min)",
     "recent3Days": "Recent 3 Days Activity",
@@ -284,6 +291,7 @@
     "yes": "Yes"
   },
   "error": {
+    "AUTH_006": "Your account is pending administrator approval. You can send messages once an administrator approves it.",
     "INTN_004": "Failed to request the model, please try again later or contact the administrator",
     "MODEL_001": "the first message is a system message, please continue entering information to start the conversation",
     "MODEL_006": "Failed to get a response from the model",

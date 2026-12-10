@@ -48,8 +48,8 @@ const pageDetails = computed(() => {
       description: t('admin.shell.modelsDescription'),
     },
     [TITLE_MODEL_ROUTE]: {
-      title: t('admin.chat_model.title_model'),
-      description: t('admin.shell.titleModelDescription'),
+      title: t('admin.shell.taskModels'),
+      description: t('admin.shell.taskModelsDescription'),
     },
     [MODELRATELIMIT_ROUTUE]: {
       title: t('admin.rateLimit'),
@@ -128,7 +128,7 @@ const menuOptions: MenuOption[] = reactive([
     label: () => h(
       RouterLink,
       { to: { name: TITLE_MODEL_ROUTE } },
-      { default: () => t('admin.chat_model.title_model') },
+      { default: () => t('admin.shell.taskModels') },
     ),
     key: TITLE_MODEL_ROUTE,
     icon: renderIcon(TextOutline),

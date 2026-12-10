@@ -29,6 +29,7 @@ func (h *AdminHandler) RegisterRoutes(router *mux.Router, registry *apicontract.
 	router.HandleFunc("/users", endpoint(h.CreateUser)).Methods(http.MethodPost)
 	router.HandleFunc("/users", endpoint(h.UpdateUser)).Methods(http.MethodPut)
 	router.HandleFunc("/rate_limit", endpoint(h.UpdateRateLimit)).Methods(http.MethodPost)
+	router.HandleFunc("/user_approval", endpoint(h.UpdateUserApproval)).Methods(http.MethodPost)
 	router.HandleFunc("/user_stats", endpoint(h.UserStatHandler)).Methods(http.MethodPost)
 	router.HandleFunc("/user_analysis/{email}", endpoint(h.UserAnalysisHandler)).Methods(http.MethodGet)
 	router.HandleFunc("/user_session_history/{email}", endpoint(h.UserSessionHistoryHandler)).Methods(http.MethodGet)
@@ -37,6 +38,7 @@ func (h *AdminHandler) RegisterRoutes(router *mux.Router, registry *apicontract.
 	tags := []string{"Admin users"}
 	apicontract.DocumentJSON[updateAuthUserRequest, authUserHTTPResponse](registry, apicontract.Operation{Method: http.MethodPut, Path: "/admin/users", OperationID: "updateAdminUser", Summary: "Update a user", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
 	apicontract.DocumentJSON[RateLimitRequest, rateHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/rate_limit", OperationID: "updateUserRateLimit", Summary: "Update a user rate limit", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
+	apicontract.DocumentJSON[UserApprovalRequest, userApprovalHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/user_approval", OperationID: "updateUserApproval", Summary: "Approve or revoke a user", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
 	apicontract.DocumentJSON[pageRequest, userStatsPageHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/user_stats", OperationID: "getUserStats", Summary: "Get user statistics", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
 	emailParameter := []apicontract.Parameter{apicontract.StringPathParameter("email")}
 	apicontract.DocumentJSON[apicontract.NoBody, svc.UserAnalysisData](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/user_analysis/{email}", OperationID: "getUserAnalysis", Summary: "Get user analysis", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: emailParameter})
@@ -96,6 +98,7 @@ func (h *AdminHandler) UserStatHandler(w http.ResponseWriter, r *http.Request) e
 			TotalChatMessages3DaysTokenCount: v.TotalTokenCount3Days,
 			AvgChatMessages3DaysTokenCount:   avg,
 			RateLimit:                        v.RateLimit,
+			IsApproved:                       v.IsApproved,
 		}
 	}
 
@@ -113,6 +116,21 @@ func (h *AdminHandler) UpdateRateLimit(w http.ResponseWriter, r *http.Request) e
 		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update rate limit")
 	}
 	return respondJSON(w, http.StatusOK, rateHTTPResponse{Rate: rate})
+}
+
+func (h *AdminHandler) UpdateUserApproval(w http.ResponseWriter, r *http.Request) error {
+	var req UserApprovalRequest
+	if err := DecodeJSON(r, &req); err != nil {
+		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
+	}
+	if req.Email == "" {
+		return dto.ErrValidationInvalidInput("email is required")
+	}
+	approved, err := h.service.UpdateAuthUserApprovalByEmail(r.Context(), req.Email, req.Approved)
+	if err != nil {
+		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update user approval")
+	}
+	return respondJSON(w, http.StatusOK, userApprovalHTTPResponse{Email: req.Email, Approved: approved})
 }
 
 func (h *AdminHandler) UserAnalysisHandler(w http.ResponseWriter, r *http.Request) error {

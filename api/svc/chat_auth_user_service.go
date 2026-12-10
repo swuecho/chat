@@ -38,6 +38,9 @@ type CreateAuthUserInput struct {
 	Username    string
 	IsStaff     bool
 	IsSuperuser bool
+	// IsApproved lets the user make LLM requests. Self-service signups start
+	// unapproved; admin-created users and the first (superuser) account are approved.
+	IsApproved bool
 }
 
 type UpdateAuthUserInput struct {
@@ -70,6 +73,7 @@ func (s *AuthUserService) CreateAuthUser(ctx context.Context, input CreateAuthUs
 	}
 	if totalUserCount == 0 {
 		auth_user_params.IsSuperuser = true
+		auth_user_params.IsApproved = true
 		slog.Info("First user is superuser")
 	}
 	auth_user, err := s.q.CreateAuthUser(ctx, auth_user_params)
@@ -373,4 +377,15 @@ func (s *AuthUserService) GetUserSessionHistory(ctx context.Context, query UserS
 	}
 
 	return sessionHistory, totalCount, nil
+}
+
+// IsUserApproved reports whether the user may make LLM requests.
+// Superusers are always approved.
+func (s *AuthUserService) IsUserApproved(ctx context.Context, userID int32) (bool, error) {
+	return s.q.IsUserApproved(ctx, userID)
+}
+
+// UpdateAuthUserApprovalByEmail approves or revokes a user's access to LLM requests.
+func (s *AuthUserService) UpdateAuthUserApprovalByEmail(ctx context.Context, email string, approved bool) (bool, error) {
+	return s.q.UpdateAuthUserApprovalByEmail(ctx, sqlc_queries.UpdateAuthUserApprovalByEmailParams{Email: email, IsApproved: approved})
 }

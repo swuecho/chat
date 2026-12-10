@@ -301,7 +301,7 @@ func (q *Queries) GatewayUsageByKey(ctx context.Context, arg GatewayUsageByKeyPa
 }
 
 const listGatewayModels = `-- name: ListGatewayModels :many
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model
 WHERE is_enable = true AND api_type = 'openai'
 ORDER BY order_number, name
 `
@@ -332,6 +332,7 @@ func (q *Queries) ListGatewayModels(ctx context.Context) ([]ChatModel, error) {
 			&i.IsEnable,
 			&i.ApiType,
 			&i.IsTitleModel,
+			&i.IsSuggestionModel,
 		); err != nil {
 			return nil, err
 		}

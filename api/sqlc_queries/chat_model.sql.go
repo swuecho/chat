@@ -10,7 +10,7 @@ import (
 )
 
 const chatModelByID = `-- name: ChatModelByID :one
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model WHERE id = $1
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model WHERE id = $1
 `
 
 func (q *Queries) ChatModelByID(ctx context.Context, id int32) (ChatModel, error) {
@@ -33,12 +33,13 @@ func (q *Queries) ChatModelByID(ctx context.Context, id int32) (ChatModel, error
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
 
 const chatModelByName = `-- name: ChatModelByName :one
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model WHERE name = $1
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model WHERE name = $1
 `
 
 func (q *Queries) ChatModelByName(ctx context.Context, name string) (ChatModel, error) {
@@ -61,6 +62,7 @@ func (q *Queries) ChatModelByName(ctx context.Context, name string) (ChatModel, 
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
@@ -68,7 +70,7 @@ func (q *Queries) ChatModelByName(ctx context.Context, name string) (ChatModel, 
 const createChatModel = `-- name: CreateChatModel :one
 INSERT INTO chat_model (name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, order_number, http_time_out, api_type)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model
+RETURNING id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model
 `
 
 type CreateChatModelParams struct {
@@ -117,6 +119,7 @@ func (q *Queries) CreateChatModel(ctx context.Context, arg CreateChatModelParams
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
@@ -136,7 +139,7 @@ func (q *Queries) DeleteChatModel(ctx context.Context, arg DeleteChatModelParams
 }
 
 const getDefaultChatModel = `-- name: GetDefaultChatModel :one
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model WHERE is_default = true
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model WHERE is_default = true
 and user_id in (select id from auth_user where is_superuser = true)
 ORDER BY order_number, id
 LIMIT 1
@@ -162,12 +165,45 @@ func (q *Queries) GetDefaultChatModel(ctx context.Context) (ChatModel, error) {
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
+	)
+	return i, err
+}
+
+const getSuggestionChatModel = `-- name: GetSuggestionChatModel :one
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model
+WHERE is_suggestion_model = true AND is_enable = true
+  AND user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
+LIMIT 1
+`
+
+func (q *Queries) GetSuggestionChatModel(ctx context.Context) (ChatModel, error) {
+	row := q.db.QueryRowContext(ctx, getSuggestionChatModel)
+	var i ChatModel
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Label,
+		&i.IsDefault,
+		&i.Url,
+		&i.ApiAuthHeader,
+		&i.ApiAuthKey,
+		&i.UserID,
+		&i.EnablePerModeRatelimit,
+		&i.MaxToken,
+		&i.DefaultToken,
+		&i.OrderNumber,
+		&i.HttpTimeOut,
+		&i.IsEnable,
+		&i.ApiType,
+		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
 
 const getTitleChatModel = `-- name: GetTitleChatModel :one
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model
 WHERE is_title_model = true AND is_enable = true
   AND user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
 LIMIT 1
@@ -193,12 +229,13 @@ func (q *Queries) GetTitleChatModel(ctx context.Context) (ChatModel, error) {
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
 
 const listChatModels = `-- name: ListChatModels :many
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model ORDER BY order_number
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model ORDER BY order_number
 `
 
 func (q *Queries) ListChatModels(ctx context.Context) ([]ChatModel, error) {
@@ -227,6 +264,7 @@ func (q *Queries) ListChatModels(ctx context.Context) ([]ChatModel, error) {
 			&i.IsEnable,
 			&i.ApiType,
 			&i.IsTitleModel,
+			&i.IsSuggestionModel,
 		); err != nil {
 			return nil, err
 		}
@@ -242,7 +280,7 @@ func (q *Queries) ListChatModels(ctx context.Context) ([]ChatModel, error) {
 }
 
 const listSystemChatModels = `-- name: ListSystemChatModels :many
-SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model FROM chat_model
+SELECT id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model FROM chat_model
 where user_id in (select id from auth_user where is_superuser = true)
 ORDER BY order_number, id desc
 `
@@ -273,6 +311,7 @@ func (q *Queries) ListSystemChatModels(ctx context.Context) ([]ChatModel, error)
 			&i.IsEnable,
 			&i.ApiType,
 			&i.IsTitleModel,
+			&i.IsSuggestionModel,
 		); err != nil {
 			return nil, err
 		}
@@ -285,6 +324,61 @@ func (q *Queries) ListSystemChatModels(ctx context.Context) ([]ChatModel, error)
 		return nil, err
 	}
 	return items, nil
+}
+
+const setSuggestionChatModel = `-- name: SetSuggestionChatModel :one
+WITH updated AS (
+    UPDATE chat_model old_model
+    SET is_suggestion_model = false
+    WHERE old_model.is_suggestion_model = true
+      AND old_model.id <> $1
+      AND EXISTS (
+          SELECT 1 FROM chat_model selected_model
+          WHERE selected_model.id = $1
+            AND selected_model.user_id = $2
+            AND selected_model.is_enable = true
+            AND selected_model.user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
+      )
+    RETURNING old_model.id
+)
+UPDATE chat_model target
+SET is_suggestion_model = true
+WHERE target.id = $1
+  AND target.user_id = $2
+  AND target.is_enable = true
+  AND target.user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
+  AND (SELECT count(*) FROM updated) >= 0
+RETURNING target.id, target.name, target.label, target.is_default, target.url, target.api_auth_header, target.api_auth_key, target.user_id, target.enable_per_mode_ratelimit, target.max_token, target.default_token, target.order_number, target.http_time_out, target.is_enable, target.api_type, target.is_title_model, target.is_suggestion_model
+`
+
+type SetSuggestionChatModelParams struct {
+	ModelID int32 `json:"modelId"`
+	UserID  int32 `json:"userId"`
+}
+
+func (q *Queries) SetSuggestionChatModel(ctx context.Context, arg SetSuggestionChatModelParams) (ChatModel, error) {
+	row := q.db.QueryRowContext(ctx, setSuggestionChatModel, arg.ModelID, arg.UserID)
+	var i ChatModel
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Label,
+		&i.IsDefault,
+		&i.Url,
+		&i.ApiAuthHeader,
+		&i.ApiAuthKey,
+		&i.UserID,
+		&i.EnablePerModeRatelimit,
+		&i.MaxToken,
+		&i.DefaultToken,
+		&i.OrderNumber,
+		&i.HttpTimeOut,
+		&i.IsEnable,
+		&i.ApiType,
+		&i.IsTitleModel,
+		&i.IsSuggestionModel,
+	)
+	return i, err
 }
 
 const setTitleChatModel = `-- name: SetTitleChatModel :one
@@ -309,7 +403,7 @@ WHERE target.id = $1
   AND target.is_enable = true
   AND target.user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
   AND (SELECT count(*) FROM updated) >= 0
-RETURNING target.id, target.name, target.label, target.is_default, target.url, target.api_auth_header, target.api_auth_key, target.user_id, target.enable_per_mode_ratelimit, target.max_token, target.default_token, target.order_number, target.http_time_out, target.is_enable, target.api_type, target.is_title_model
+RETURNING target.id, target.name, target.label, target.is_default, target.url, target.api_auth_header, target.api_auth_key, target.user_id, target.enable_per_mode_ratelimit, target.max_token, target.default_token, target.order_number, target.http_time_out, target.is_enable, target.api_type, target.is_title_model, target.is_suggestion_model
 `
 
 type SetTitleChatModelParams struct {
@@ -337,6 +431,7 @@ func (q *Queries) SetTitleChatModel(ctx context.Context, arg SetTitleChatModelPa
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }
@@ -347,7 +442,7 @@ url = $4, api_auth_header = $5, api_auth_key = $6,
 enable_per_mode_ratelimit = $7,
 order_number = $8, http_time_out = $9, is_enable = $10, api_type = $11
 WHERE id = $12 and user_id = $13
-RETURNING id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model
+RETURNING id, name, label, is_default, url, api_auth_header, api_auth_key, user_id, enable_per_mode_ratelimit, max_token, default_token, order_number, http_time_out, is_enable, api_type, is_title_model, is_suggestion_model
 `
 
 type UpdateChatModelParams struct {
@@ -400,6 +495,7 @@ func (q *Queries) UpdateChatModel(ctx context.Context, arg UpdateChatModelParams
 		&i.IsEnable,
 		&i.ApiType,
 		&i.IsTitleModel,
+		&i.IsSuggestionModel,
 	)
 	return i, err
 }

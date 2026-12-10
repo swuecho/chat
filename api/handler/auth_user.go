@@ -201,6 +201,7 @@ func (h *AuthUserHandler) SignUp(w http.ResponseWriter, r *http.Request) error {
 
 	user, err := h.service.CreateAuthUser(r.Context(), svc.CreateAuthUserInput{
 		Password: hash, Email: params.Email, Username: params.Email,
+		IsApproved: false, // self-service signups wait for admin approval
 	})
 	if err != nil {
 		slog.Error("Failed to create user", "email", params.Email, "error", err)

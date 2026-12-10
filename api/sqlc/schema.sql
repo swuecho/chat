@@ -43,6 +43,7 @@ ALTER TABLE chat_model ADD COLUMN IF NOT EXISTS http_time_out INTEGER NOT NULL d
 ALTER TABLE chat_model ADD COLUMN IF NOT EXISTS is_enable BOOLEAN DEFAULT true NOT NULL;
 ALTER TABLE chat_model ADD COLUMN IF NOT EXISTS api_type VARCHAR(50) NOT NULL DEFAULT 'openai';
 ALTER TABLE chat_model ADD COLUMN IF NOT EXISTS is_title_model BOOLEAN DEFAULT false NOT NULL;
+ALTER TABLE chat_model ADD COLUMN IF NOT EXISTS is_suggestion_model BOOLEAN DEFAULT false NOT NULL;
 
 
 
@@ -90,6 +91,11 @@ CREATE TABLE IF NOT EXISTS auth_user (
   date_joined TIMESTAMP default now() NOT NULL
 );
 
+-- Admin approval gate for LLM requests. Existing users are backfilled as
+-- approved when the column is first added; new signups default to unapproved.
+ALTER TABLE auth_user ADD COLUMN IF NOT EXISTS is_approved BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE auth_user ALTER COLUMN is_approved SET DEFAULT false;
+
 -- Keep title generation independent from the default model used for new chats.
 -- Existing installations retain the historical Gemini choice when it exists.
 UPDATE chat_model
@@ -101,6 +107,11 @@ WHERE user_id IN (SELECT id FROM auth_user WHERE is_superuser = true)
 CREATE UNIQUE INDEX IF NOT EXISTS chat_model_single_title_model_idx
     ON chat_model (is_title_model)
     WHERE is_title_model = true;
+
+-- Explore-mode follow-up suggestions use at most one admin-selected model.
+CREATE UNIQUE INDEX IF NOT EXISTS chat_model_single_suggestion_model_idx
+    ON chat_model (is_suggestion_model)
+    WHERE is_suggestion_model = true;
 
 -- add index on email
 CREATE INDEX IF NOT EXISTS auth_user_email_idx ON auth_user (email);

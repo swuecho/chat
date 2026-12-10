@@ -210,7 +210,8 @@
       "modelsDescription": "配置聊天中可用的模型。",
       "openChat": "打开聊天",
       "rateLimitsDescription": "为用户设置模型级使用限额。",
-      "titleModelDescription": "选择用于生成会话标题的模型。",
+      "taskModels": "任务模型",
+      "taskModelsDescription": "选择用于生成会话标题和探索模式追问建议的模型。",
       "usersDescription": "查看账户、使用情况和访问限额。"
     },
     "openPanel": "在新标签页中打开",
@@ -265,6 +266,11 @@
       "title_model_placeholder": "选择一个已启用的模型",
       "title_model_update_failed": "更新标题生成模型失败",
       "title_model_update_success": "标题生成模型已更新",
+      "suggestion_model": "建议问题模型",
+      "suggestion_model_description": "用于在探索模式下生成追问建议。未选择时将自动挑选模型。",
+      "suggestion_model_placeholder": "选择一个已启用的模型",
+      "suggestion_model_update_failed": "更新建议问题模型失败",
+      "suggestion_model_update_success": "建议问题模型已更新",
       "copy": "复制",
       "copy_success": "复制成功",
       "default": "默认",
@@ -296,6 +302,7 @@
       "actions": "操作"
     },
     "model_one_default_only": "只能有一个默认模型, 请先设置其他模型为非默认",
+    "approved": "已批准",
     "rateLimit10Min": "消息数量上限(10分钟)",
     "name": "姓名"
   },
@@ -324,6 +331,7 @@
     "apiTokenCopyFailed": "无法复制 API Token"
   },
   "error": {
+    "AUTH_006": "您的账户正在等待管理员批准，批准后即可发送消息。",
     "MODEL_001": "第一条是系统消息已经是收到, 请继续输入信息开始会话",
     "MODEL_006": "无法从模型获取回复",
     "RESOURCE_EXHAUSTED": "资源耗尽",

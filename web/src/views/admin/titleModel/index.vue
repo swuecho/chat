@@ -5,13 +5,25 @@ import { useChatModels } from '@/hooks/useChatModels'
 import { t } from '@/locales'
 
 const message = useMessage()
-const { useChatModelsQuery, useTitleChatModelQuery, useSetTitleChatModelMutation } = useChatModels()
+const {
+  useChatModelsQuery,
+  useTitleChatModelQuery,
+  useSetTitleChatModelMutation,
+  useSuggestionChatModelQuery,
+  useSetSuggestionChatModelMutation,
+} = useChatModels()
 const modelQuery = useChatModelsQuery()
 const titleModelQuery = useTitleChatModelQuery()
+const suggestionModelQuery = useSuggestionChatModelQuery()
 
-const updateMutation = useSetTitleChatModelMutation({
+const titleMutation = useSetTitleChatModelMutation({
   onSuccess: () => message.success(t('admin.chat_model.title_model_update_success')),
   onError: () => message.error(t('admin.chat_model.title_model_update_failed')),
+})
+
+const suggestionMutation = useSetSuggestionChatModelMutation({
+  onSuccess: () => message.success(t('admin.chat_model.suggestion_model_update_success')),
+  onError: () => message.error(t('admin.chat_model.suggestion_model_update_failed')),
 })
 
 const options = computed(() => (modelQuery.data.value || [])
@@ -23,17 +35,31 @@ const options = computed(() => (modelQuery.data.value || [])
 </script>
 
 <template>
-  <div class="max-w-xl">
-    <NCard size="small">
+  <div class="max-w-xl flex flex-col gap-4">
+    <NCard size="small" :title="t('admin.chat_model.title_model')">
       <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
         {{ t('admin.chat_model.title_model_description') }}
       </p>
       <NSelect
         :value="titleModelQuery.data.value?.id"
         :options="options"
-        :loading="modelQuery.isPending.value || titleModelQuery.isPending.value || updateMutation.isPending.value"
+        :loading="modelQuery.isPending.value || titleModelQuery.isPending.value || titleMutation.isPending.value"
         :placeholder="t('admin.chat_model.title_model_placeholder')"
-        @update:value="updateMutation.mutate"
+        data-testid="title_model_select"
+        @update:value="titleMutation.mutate"
+      />
+    </NCard>
+    <NCard size="small" :title="t('admin.chat_model.suggestion_model')">
+      <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
+        {{ t('admin.chat_model.suggestion_model_description') }}
+      </p>
+      <NSelect
+        :value="suggestionModelQuery.data.value?.id"
+        :options="options"
+        :loading="modelQuery.isPending.value || suggestionModelQuery.isPending.value || suggestionMutation.isPending.value"
+        :placeholder="t('admin.chat_model.suggestion_model_placeholder')"
+        data-testid="suggestion_model_select"
+        @update:value="suggestionMutation.mutate"
       />
     </NCard>
   </div>
