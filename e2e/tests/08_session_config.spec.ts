@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { selectUserByEmail } from '../lib/db/user';
+import { selectUserByEmail, approveUser } from '../lib/db/user';
 import { Pool } from 'pg';
 
 import { selectChatSessionByUserId as selectChatSessionsByUserId } from '../lib/db/chat_session';
@@ -21,6 +21,7 @@ test('test', async ({ page }) => {
   await page.getByTestId('repwd').locator('input').click();
   await page.getByTestId('repwd').locator('input').fill('@ThisIsATestPass5');
   await page.getByTestId('signup').click();
+  await approveUser(pool, test_email);
   await page.waitForTimeout(1000);
   let input_area = await page.$("#message_textarea textarea")
   await input_area?.click();

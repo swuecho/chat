@@ -1,7 +1,11 @@
 import type { Page } from '@playwright/test'
+import { Pool } from 'pg'
 import { AuthHelpers, InputHelpers, MessageHelpers } from './message-helpers'
+import { db_config } from './db/config'
+import { approveUser } from './db/user'
 
 const DEFAULT_PASSWORD = '@ThisIsATestPass5'
+const pool = new Pool(db_config)
 
 export async function setupChatSession(page: Page, email: string) {
   const authHelpers = new AuthHelpers(page)
@@ -10,6 +14,7 @@ export async function setupChatSession(page: Page, email: string) {
 
   await page.goto('/')
   await authHelpers.signupAndWaitForAuth(email, DEFAULT_PASSWORD)
+  await approveUser(pool, email)
   await page.locator('a').filter({ hasText: 'New Chat' }).click()
   return { inputHelpers, messageHelpers }
 }
