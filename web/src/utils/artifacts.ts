@@ -19,7 +19,7 @@ export function extractArtifacts(content: string, previousArtifacts: Artifact[] 
   }
 
   // Pattern for HTML artifacts (check specific types first)
-  const htmlArtifactRegex = /```html\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\r?\n(.*?)\r?\n```/gsi
+  const htmlArtifactRegex = /```html\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\n(.*?)\r?\n```/gis
   const htmlMatches = content.matchAll(htmlArtifactRegex)
 
   for (const match of htmlMatches) {
@@ -35,7 +35,7 @@ export function extractArtifacts(content: string, previousArtifacts: Artifact[] 
   }
 
   // Pattern for SVG artifacts
-  const svgArtifactRegex = /```svg\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\r?\n(.*?)\r?\n```/gsi
+  const svgArtifactRegex = /```svg\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\n(.*?)\r?\n```/gis
   const svgMatches = content.matchAll(svgArtifactRegex)
 
   for (const match of svgMatches) {
@@ -51,7 +51,7 @@ export function extractArtifacts(content: string, previousArtifacts: Artifact[] 
   }
 
   // Pattern for Mermaid diagrams
-  const mermaidArtifactRegex = /```mermaid\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\r?\n(.*?)\r?\n```/gsi
+  const mermaidArtifactRegex = /```mermaid\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\n(.*?)\r?\n```/gis
   const mermaidMatches = content.matchAll(mermaidArtifactRegex)
 
   for (const match of mermaidMatches) {
@@ -67,7 +67,7 @@ export function extractArtifacts(content: string, previousArtifacts: Artifact[] 
   }
 
   // Pattern for JSON artifacts
-  const jsonArtifactRegex = /```json\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\r?\n(.*?)\r?\n```/gsi
+  const jsonArtifactRegex = /```json\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\n(.*?)\r?\n```/gis
   const jsonMatches = content.matchAll(jsonArtifactRegex)
 
   for (const match of jsonMatches) {
@@ -83,7 +83,7 @@ export function extractArtifacts(content: string, previousArtifacts: Artifact[] 
   }
 
   // Pattern for general code artifacts (exclude html, svg, mermaid, json which are handled above)
-  const codeArtifactRegex = /```([\w+-]+)?\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\r?\n(.*?)\r?\n```/gsi
+  const codeArtifactRegex = /```([\w+-]+)?\s*<!--\s*artifact:\s*([^>]+?)\s*-->\s*\n(.*?)\r?\n```/gis
   const codeMatches = content.matchAll(codeArtifactRegex)
 
   for (const match of codeMatches) {

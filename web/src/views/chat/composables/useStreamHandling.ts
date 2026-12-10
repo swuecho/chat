@@ -1,7 +1,8 @@
 import { useAuthStore, useMessageStore } from '@/store'
 import { extractArtifacts } from '@/utils/artifacts'
 import { nowISO } from '@/utils/date'
-import { type AnswerStreamEvent, consumeAnswerEvents } from '@/utils/sse'
+import { consumeAnswerEvents } from '@/utils/sse'
+import type { AnswerStreamEvent } from '@/utils/sse'
 import { useChat } from '@/views/chat/hooks/useChat'
 import { t } from '@/locales'
 import { openChatStream } from '@/api/chat_stream'
@@ -70,7 +71,7 @@ export function useStreamHandling() {
       try {
         await authStore.refreshToken()
       }
-      catch (error) {
+      catch {
         authStore.removeToken()
         authStore.removeExpiresIn()
         throw new Error(t('error.NotAuthorized') || 'Please log in first')
@@ -101,7 +102,7 @@ export function useStreamHandling() {
       try {
         await authStore.refreshToken()
       }
-      catch (error) {
+      catch {
         authStore.removeToken()
         authStore.removeExpiresIn()
         throw new Error(t('error.NotAuthorized') || 'Please log in first')

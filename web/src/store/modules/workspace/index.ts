@@ -20,7 +20,7 @@ export interface WorkspaceState {
   workspaces: Chat.Workspace[]
   activeWorkspaceUuid: string | null
   workspaceActiveSessions: Record<string, string | undefined> // workspaceUuid -> sessionUuid
-  pendingSessionRestore: { workspaceUuid: string; sessionUuid: string } | null
+  pendingSessionRestore: { workspaceUuid: string, sessionUuid: string } | null
   isLoading: boolean
 }
 
@@ -234,7 +234,7 @@ export const useWorkspaceStore = defineStore('workspace-store', {
         // Keep the active workspace UUID as is
         this.workspaces = allWorkspaces
         // Ensure activeWorkspaceUuid is still valid
-        if (this.activeWorkspaceUuid && !allWorkspaces.find(w => w.uuid === this.activeWorkspaceUuid)) {
+        if (this.activeWorkspaceUuid && !allWorkspaces.some(w => w.uuid === this.activeWorkspaceUuid)) {
           const defaultWs = allWorkspaces.find(w => w.isDefault) || allWorkspaces[0]
           if (defaultWs)
             this.activeWorkspaceUuid = defaultWs.uuid
@@ -679,8 +679,8 @@ export const useWorkspaceStore = defineStore('workspace-store', {
 
       // Only skip if route params already match exactly
       if (currentRoute.name === 'WorkspaceChat'
-          && currentWorkspaceUuid === workspaceUuid
-          && currentSessionUuid === targetSessionUuid) {
+        && currentWorkspaceUuid === workspaceUuid
+        && currentSessionUuid === targetSessionUuid) {
         console.log('Already on exact target route, skipping navigation')
         return
       }
@@ -688,8 +688,8 @@ export const useWorkspaceStore = defineStore('workspace-store', {
       // Skip stale navigations that no longer match the latest requested session
       const sessionStore = useSessionStore()
       if (targetSessionUuid
-          && sessionStore.lastRequestedSessionUuid !== targetSessionUuid
-          && sessionStore.lastRequestedSessionUuid !== null) {
+        && sessionStore.lastRequestedSessionUuid !== targetSessionUuid
+        && sessionStore.lastRequestedSessionUuid !== null) {
         console.log('Navigation target differs from last requested session, skipping stale navigation')
         return
       }

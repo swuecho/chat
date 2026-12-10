@@ -142,7 +142,8 @@ export default {
     const handleSubmit = async (message: string) => {
       try {
         await conversationFlow.onConversationStream(message, dataSources.value)
-      } catch (error) {
+      }
+      catch (error) {
         showErrorNotification('Failed to send message')
       }
     }
@@ -181,7 +182,7 @@ const searchTerm = ref('')
 const debouncedSearch = useDebounce(searchTerm, 300)
 
 const expensiveComputation = useMemoized(
-  (data) => computeHeavyCalculation(data),
+  data => computeHeavyCalculation(data),
   () => someReactiveData.value
 )
 ```

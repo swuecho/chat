@@ -22,7 +22,7 @@ async function ensureFreshToken(authStore: any) {
   try {
     await authStore.refreshToken()
   }
-  catch (error) {
+  catch {
     // If refresh fails, make sure state is cleared so UI can prompt user
     authStore.removeToken()
     authStore.removeExpiresIn()

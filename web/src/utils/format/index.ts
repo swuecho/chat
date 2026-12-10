@@ -24,7 +24,7 @@ export function includeCode(text: string | null | undefined) {
  * 复制文本
  * @param options
  */
-export function copyText(options: { text: string; origin?: boolean }) {
+export function copyText(options: { text: string, origin?: boolean }) {
   const props = { origin: true, ...options }
 
   let input: HTMLInputElement | HTMLTextAreaElement

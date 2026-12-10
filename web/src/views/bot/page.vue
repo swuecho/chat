@@ -1,7 +1,7 @@
 <script lang='ts' setup>
 import { computed, h, onMounted, ref } from 'vue'
 import copy from 'copy-to-clipboard'
-import jwt_decode from 'jwt-decode'
+import { jwtDecode } from 'jwt-decode'
 import { useRoute } from 'vue-router'
 import {
   NAlert,
@@ -55,7 +55,7 @@ const currentUserId = computed(() => {
   if (!authStore.getToken)
     return undefined
   try {
-    const claims = jwt_decode<{ user_id?: string }>(authStore.getToken)
+    const claims = jwtDecode<{ user_id?: string }>(authStore.getToken)
     return claims.user_id ? Number(claims.user_id) : undefined
   }
   catch {
@@ -119,7 +119,7 @@ async function saveSettings() {
     settingsVisible.value = false
     nui_msg.success(t('bot.settingsUpdateSuccess'))
   }
-  catch (error) {
+  catch {
     nui_msg.error(t('bot.settingsUpdateFailed'))
   }
   finally {
@@ -193,7 +193,7 @@ function handleMarkdown() {
         nui_msg.success(t('chat.exportSuccess'))
         Promise.resolve()
       }
-      catch (error: any) {
+      catch {
         nui_msg.error(t('chat.exportFailed'))
       }
       finally {

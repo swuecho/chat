@@ -5,6 +5,7 @@ import { HoverButton, SvgIcon, UserAvatar } from '@/components/common'
 import { useAppStore, useAuthStore, useMessageStore, useSessionStore, useUserStore, useWorkspaceStore } from '@/store'
 import { isAdmin } from '@/utils/jwt'
 import { t } from '@/locales'
+
 const Setting = defineAsyncComponent(() => import('@/components/common/Setting/index.vue'))
 
 const authStore = useAuthStore()

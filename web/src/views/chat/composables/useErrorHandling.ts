@@ -70,7 +70,7 @@ export function useErrorHandling() {
     let errorMessage = 'An unexpected error occurred'
     let errorCode: string | number = 'UNKNOWN'
     let errorType: 'network' | 'auth' | 'server' | 'client' | 'timeout' | 'unknown' = 'unknown'
-    let action: { text: string; onClick: () => void } | undefined
+    let action: { text: string, onClick: () => void } | undefined
 
     if (error?.response) {
       // HTTP error response
@@ -186,7 +186,7 @@ export function useErrorHandling() {
       }, context)
 
       // Handle specific stream errors with better messages
-      let action: { text: string; onClick: () => void } | undefined
+      let action: { text: string, onClick: () => void } | undefined
       if (errorJson.code === 'MODEL_006' || errorJson.code === 'INTN_004') {
         action = {
           text: 'Retry',
@@ -220,11 +220,11 @@ export function useErrorHandling() {
     }
   }
 
-  function showErrorNotification(message: string, duration = 5000, action?: { text: string; onClick: () => void }): void {
+  function showErrorNotification(message: string, duration = 5000, action?: { text: string, onClick: () => void }): void {
     notificationManager.showErrorNotification(message, { duration, action })
   }
 
-  function showWarningNotification(message: string, duration = 3000, action?: { text: string; onClick: () => void }): void {
+  function showWarningNotification(message: string, duration = 3000, action?: { text: string, onClick: () => void }): void {
     notificationManager.showWarningNotification(message, { duration, action })
   }
 
@@ -236,7 +236,7 @@ export function useErrorHandling() {
     notificationManager.showInfoNotification(message, { duration })
   }
 
-  function showPersistentErrorNotification(message: string, action?: { text: string; onClick: () => void }): void {
+  function showPersistentErrorNotification(message: string, action?: { text: string, onClick: () => void }): void {
     notificationManager.showPersistentNotification(message, 'error', action)
   }
 

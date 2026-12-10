@@ -152,7 +152,7 @@ class ThinkingParser {
       console.log('Thinking parser cache cleared')
   }
 
-  getCacheStats(): { size: number; hitRate: number } {
+  getCacheStats(): { size: number, hitRate: number } {
     return {
       size: this.cache.size,
       hitRate: 0, // Could be enhanced with hit tracking

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import ArtifactHeader from './ArtifactHeader.vue'
 import ArtifactContent from './ArtifactContent.vue'
-import { type Artifact } from '@/utils/artifacts'
+import type { Artifact } from '@/utils/artifacts'
 import { copyText } from '@/utils/format'
 
 interface Props {
@@ -41,7 +41,7 @@ const copyContent = async (content: string) => {
 const downloadContent = (artifact: Artifact) => {
   const extensions: Record<string, string> = { javascript: 'js', typescript: 'ts', python: 'py', markdown: 'md', text: 'txt' }
   const extension = extensions[artifact.language || ''] || artifact.language || artifact.type || 'txt'
-  const filename = (artifact.title || 'artifact').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'artifact'
+  const filename = (artifact.title || 'artifact').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'artifact'
   const url = URL.createObjectURL(new Blob([artifact.content], { type: 'text/plain;charset=utf-8' }))
   const anchor = document.createElement('a')
   anchor.href = url

@@ -1,11 +1,11 @@
 export type AnswerStreamEventType
   = 'started'
-  | 'delta'
-  | 'reasoning_delta'
-  | 'suggested_questions'
-  | 'completed'
-  | 'failed'
-  | 'canceled'
+    | 'delta'
+    | 'reasoning_delta'
+    | 'suggested_questions'
+    | 'completed'
+    | 'failed'
+    | 'canceled'
 
 export interface AnswerStreamEvent {
   type: AnswerStreamEventType

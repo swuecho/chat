@@ -1,4 +1,5 @@
-import { type Ref, ref } from 'vue'
+import { ref } from 'vue'
+import type { Ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import { createChatBot, createChatSnapshot } from '@/api/generated_client'
 import { useAppStore, useMessageStore, useSessionStore } from '@/store'
@@ -50,7 +51,7 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
       window.open(`#/snapshot/${snapshot_uuid}`, '_blank')
       nui_msg.success(t('chat.snapshotSuccess'))
     }
-    catch (error) {
+    catch {
       nui_msg.error(t('chat.snapshotFailed'))
     }
     finally {
@@ -71,7 +72,7 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
       window.open(`#/bot/${bot.uuid}`, '_blank')
       nui_msg.success(t('chat.botSuccess'))
     }
-    catch (error) {
+    catch {
       nui_msg.error(t('chat.botFailed'))
     }
     finally {
@@ -98,7 +99,7 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
         try {
           await messageStore.clearSessionMessages(sessionUuid)
         }
-        catch (error) {
+        catch {
           nui_msg.error(t('common.wrong'))
         }
       },

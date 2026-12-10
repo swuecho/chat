@@ -7,7 +7,6 @@ import { ChatLayout } from '@/views/chat/layout'
 const routes: RouteRecordRaw[] = [
   {
     path: '/snapshot',
-    name: 'Snapshot',
     component: () => import('@/views/snapshot/page.vue'),
     children: [
       {
@@ -24,7 +23,6 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/bot',
-    name: 'Bot',
     component: () => import('@/views/bot/page.vue'),
     children: [
       {

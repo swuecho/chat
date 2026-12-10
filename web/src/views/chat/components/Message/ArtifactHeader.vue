@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import { NButton } from 'naive-ui'
-import { type Artifact } from '@/typings/chat'
+import type { Artifact } from '@/typings/chat'
 
 interface Props {
   artifact: Artifact

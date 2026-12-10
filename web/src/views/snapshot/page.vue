@@ -61,7 +61,7 @@ function handleExport() {
         nui_msg.success(t('chat.exportSuccess'))
         Promise.resolve()
       }
-      catch (error: any) {
+      catch {
         nui_msg.error(t('chat.exportFailed'))
       }
       finally {
@@ -126,7 +126,7 @@ function handleMarkdown() {
         nui_msg.success(t('chat.exportSuccess'))
         Promise.resolve()
       }
-      catch (error: any) {
+      catch {
         nui_msg.error(t('chat.exportFailed'))
       }
       finally {

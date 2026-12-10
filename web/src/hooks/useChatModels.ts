@@ -79,7 +79,7 @@ export const useChatModels = () => {
   }
 
   const useUpdateChatModelMutation = (callbacks: MutationCallbacks<ChatModelHttpResponse> = {}) => {
-    return useMutation<ChatModelHttpResponse, Error, { id: number; data: CreateChatModelRequest }>({
+    return useMutation<ChatModelHttpResponse, Error, { id: number, data: CreateChatModelRequest }>({
       mutationFn: ({ id, data }) => updateChatModel({ path: { id }, body: data }),
       onSuccess: (data) => {
         invalidateModels()
