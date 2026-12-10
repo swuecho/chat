@@ -15,7 +15,7 @@ func chatModelResponse(model svc.ChatModel) chatModelHTTPResponse {
 		EnablePerModelRateLimit: model.EnablePerModelRateLimit,
 		OrderNumber:             model.OrderNumber,
 		HTTPTimeout:             model.HTTPTimeout, IsEnable: model.IsEnable, APIType: model.APIType,
-		IsTitleModel: model.IsTitleModel}
+		IsTitleModel: model.IsTitleModel, IsSuggestionModel: model.IsSuggestionModel}
 }
 
 func authUserResponse(user svc.AuthUser) authUserHTTPResponse {

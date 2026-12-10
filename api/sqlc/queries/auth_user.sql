@@ -8,8 +8,8 @@ SELECT * FROM auth_user WHERE id = $1;
 SELECT * FROM auth_user WHERE email = $1;
 
 -- name: CreateAuthUser :one
-INSERT INTO auth_user (email, "password", first_name, last_name, username, is_staff, is_superuser)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO auth_user (email, "password", first_name, last_name, username, is_staff, is_superuser, is_approved)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING *;
 
 -- name: UpdateAuthUser :one
@@ -49,7 +49,8 @@ SELECT
     COALESCE(user_stats.total_token_count, 0) AS total_token_count,
     COALESCE(user_stats.total_messages_3_days, 0) AS total_chat_messages_3_days,
     COALESCE(user_stats.total_token_count_3_days, 0) AS total_token_count_3_days,
-    COALESCE(auth_user_management.rate_limit, @default_rate_limit::INTEGER) AS rate_limit
+    COALESCE(auth_user_management.rate_limit, @default_rate_limit::INTEGER) AS rate_limit,
+    (auth_user.is_approved OR auth_user.is_superuser)::BOOLEAN AS is_approved
 FROM auth_user
 LEFT JOIN (
     SELECT chat_message_stats.user_id, 
@@ -152,3 +153,14 @@ SELECT COUNT(DISTINCT cs.uuid) AS total_sessions
 FROM chat_session cs
 INNER JOIN auth_user au ON cs.user_id = au.id
 WHERE au.email = $1 AND cs.active = true;
+
+-- name: IsUserApproved :one
+-- Superusers are always treated as approved.
+SELECT (is_approved OR is_superuser)::BOOLEAN AS approved
+FROM auth_user
+WHERE id = $1;
+
+-- name: UpdateAuthUserApprovalByEmail :one
+UPDATE auth_user SET is_approved = $2
+WHERE email = $1
+RETURNING is_approved;

@@ -20,7 +20,8 @@
       "modelsDescription": "設定聊天中可用的模型。",
       "openChat": "開啟聊天",
       "rateLimitsDescription": "為用戶設定模型級使用限額。",
-      "titleModelDescription": "選擇用於產生對話標題的模型。",
+      "taskModels": "任務模型",
+      "taskModelsDescription": "選擇用於產生對話標題和探索模式追問建議的模型。",
       "usersDescription": "查看帳戶、使用情況和存取限額。"
     },
     "activityHistory": "活動歷史",
@@ -32,6 +33,11 @@
       "title_model_placeholder": "選擇一個已啟用的模型",
       "title_model_update_failed": "更新標題生成模型失敗",
       "title_model_update_success": "標題生成模型已更新",
+      "suggestion_model": "建議問題模型",
+      "suggestion_model_description": "用於在探索模式下產生追問建議。未選擇時將自動挑選模型。",
+      "suggestion_model_placeholder": "選擇一個已啟用的模型",
+      "suggestion_model_update_failed": "更新建議問題模型失敗",
+      "suggestion_model_update_success": "建議問題模型已更新",
       "actions": "操作",
       "apiAuthHeader": "Auth Header 鍵",
       "apiAuthKey": "API KEY對應的環境變量",
@@ -82,6 +88,7 @@
     "per_model_rate_limit_title": "模型流控",
     "permission": "權限",
     "rateLimit": "限流",
+    "approved": "已核准",
     "rateLimit10Min": "訊息數量上限(10分鐘)",
     "rate_limit": "會話數量(10min)",
     "recent3Days": "最近3天活動",
@@ -279,6 +286,7 @@
     "yes": "是"
   },
   "error": {
+    "AUTH_006": "您的帳戶正在等待管理員核准，核准後即可傳送訊息。",
     "INTN_004": "請求模型失敗, 請稍後再試, 或聯繫管理員",
     "MODEL_001": "第一條是系統消息，請繼續輸入信息開始會話",
     "MODEL_006": "無法從模型取得回覆",

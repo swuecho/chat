@@ -134,6 +134,11 @@ export type UserAnalysisData = {
     }>;
 };
 
+export type UserApprovalRequest = {
+    email: string;
+    approved: boolean;
+};
+
 export type WorkspaceResponse = {
     uuid: string;
     name: string;
@@ -237,6 +242,7 @@ export type ChatModelHttpResponse = {
     isEnable: boolean;
     apiType: string;
     isTitleModel: boolean;
+    isSuggestionModel: boolean;
 };
 
 export type ChatModelPrivilegeRequest = {
@@ -298,6 +304,7 @@ export type CreateChatModelRequest = {
     isEnable: boolean;
     userId: number;
     isTitleModel: boolean;
+    isSuggestionModel: boolean;
 };
 
 export type CreateChatSessionRequest = {
@@ -467,6 +474,10 @@ export type SessionHistoryPageHttpResponse = {
     offset: number;
 };
 
+export type SetSuggestionModelRequest = {
+    modelId: number;
+};
+
 export type SetTitleModelRequest = {
     modelId: number;
 };
@@ -552,6 +563,11 @@ export type UploadFileContractRequest = {
     'session-uuid': string;
 };
 
+export type UserApprovalHttpResponse = {
+    email: string;
+    approved: boolean;
+};
+
 export type UserStatsPageHttpResponse = {
     items: Array<{
         email: string;
@@ -563,6 +579,7 @@ export type UserStatsPageHttpResponse = {
         totalChatMessages3DaysTokenCount: number;
         avgChatMessages3DaysTokenCount: number;
         rateLimit: number;
+        isApproved: boolean;
     }>;
     total: number;
     limit: number;
@@ -870,6 +887,31 @@ export type GetUserAnalysisResponses = {
 };
 
 export type GetUserAnalysisResponse = GetUserAnalysisResponses[keyof GetUserAnalysisResponses];
+
+export type UpdateUserApprovalData = {
+    body: UserApprovalRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/user_approval';
+};
+
+export type UpdateUserApprovalErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type UpdateUserApprovalError = UpdateUserApprovalErrors[keyof UpdateUserApprovalErrors];
+
+export type UpdateUserApprovalResponses = {
+    /**
+     * OK
+     */
+    200: UserApprovalHttpResponse;
+};
+
+export type UpdateUserApprovalResponse = UpdateUserApprovalResponses[keyof UpdateUserApprovalResponses];
 
 export type ListUserChatModelPrivilegesData = {
     body?: never;
@@ -1342,6 +1384,7 @@ export type ListChatModelsResponses = {
         isEnable: boolean;
         apiType: string;
         isTitleModel: boolean;
+        isSuggestionModel: boolean;
         lastUsageTime?: string;
         messageCount: number;
     }>;
@@ -1398,6 +1441,56 @@ export type GetDefaultChatModelResponses = {
 };
 
 export type GetDefaultChatModelResponse = GetDefaultChatModelResponses[keyof GetDefaultChatModelResponses];
+
+export type GetSuggestionChatModelData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat_model/suggestion-default';
+};
+
+export type GetSuggestionChatModelErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type GetSuggestionChatModelError = GetSuggestionChatModelErrors[keyof GetSuggestionChatModelErrors];
+
+export type GetSuggestionChatModelResponses = {
+    /**
+     * OK
+     */
+    200: ChatModelHttpResponse;
+};
+
+export type GetSuggestionChatModelResponse = GetSuggestionChatModelResponses[keyof GetSuggestionChatModelResponses];
+
+export type SetSuggestionChatModelData = {
+    body: SetSuggestionModelRequest;
+    path?: never;
+    query?: never;
+    url: '/api/chat_model/suggestion-default';
+};
+
+export type SetSuggestionChatModelErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type SetSuggestionChatModelError = SetSuggestionChatModelErrors[keyof SetSuggestionChatModelErrors];
+
+export type SetSuggestionChatModelResponses = {
+    /**
+     * OK
+     */
+    200: ChatModelHttpResponse;
+};
+
+export type SetSuggestionChatModelResponse = SetSuggestionChatModelResponses[keyof SetSuggestionChatModelResponses];
 
 export type GetTitleChatModelData = {
     body?: never;

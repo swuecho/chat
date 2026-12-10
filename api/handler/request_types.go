@@ -12,7 +12,7 @@ import (
 )
 
 type createChatModelRequest struct {
-	// ID, UserID, and IsTitleModel are accepted for compatibility with clients
+	// ID, UserID, IsTitleModel, and IsSuggestionModel are accepted for compatibility with clients
 	// that submit a previously returned model object. The path and authenticated
 	// identity remain authoritative and these values are intentionally ignored.
 	ID                      int32  `json:"id"`
@@ -29,6 +29,7 @@ type createChatModelRequest struct {
 	IsEnable                bool   `json:"isEnable"`
 	UserID                  int32  `json:"userId"`
 	IsTitleModel            bool   `json:"isTitleModel"`
+	IsSuggestionModel       bool   `json:"isSuggestionModel"`
 }
 
 type createAuthUserRequest struct {
@@ -179,6 +180,10 @@ type setTitleModelRequest struct {
 	ModelID int32 `json:"modelId"`
 }
 
+type setSuggestionModelRequest struct {
+	ModelID int32 `json:"modelId"`
+}
+
 type updateBotAnswerHistoryRequest struct {
 	Answer     string `json:"answer"`
 	TokensUsed int32  `json:"tokensUsed"`
@@ -293,6 +298,13 @@ func (r *setTitleModelRequest) Validate() error {
 	return nil
 }
 
+func (r *setSuggestionModelRequest) Validate() error {
+	if r.ModelID <= 0 {
+		return fmt.Errorf("modelId must be a positive integer")
+	}
+	return nil
+}
+
 func (r *updateSessionMaxLengthRequest) Validate() error {
 	return validation.TokenCount("maxLength", r.MaxLength, false)
 }
@@ -363,7 +375,8 @@ func (r createChatModelRequest) updateInput(id, userID int32, apiType string) sv
 
 func (r createAuthUserRequest) input() svc.CreateAuthUserInput {
 	return svc.CreateAuthUserInput{Email: r.Email, Password: r.Password, FirstName: r.FirstName,
-		LastName: r.LastName, Username: r.Username, IsStaff: r.IsStaff, IsSuperuser: r.IsSuperuser}
+		LastName: r.LastName, Username: r.Username, IsStaff: r.IsStaff, IsSuperuser: r.IsSuperuser,
+		IsApproved: true}
 }
 
 func (r updateAuthUserRequest) selfInput(id int32) svc.UpdateAuthUserInput {

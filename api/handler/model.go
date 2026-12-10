@@ -27,6 +27,8 @@ func (h *ChatModelHandler) Register(r *mux.Router, registry *apicontract.Registr
 	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/chat_model/default", OperationID: "getDefaultChatModel", Summary: "Get the default chat model", SuccessStatus: http.StatusOK}), h.getDefaultChatModel)
 	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/chat_model/title-default", OperationID: "getTitleChatModel", Summary: "Get the title generation model", SuccessStatus: http.StatusOK}), h.getTitleChatModel)
 	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodPut, Path: "/chat_model/title-default", OperationID: "setTitleChatModel", Summary: "Set the title generation model", SuccessStatus: http.StatusOK}), h.setTitleChatModel)
+	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/chat_model/suggestion-default", OperationID: "getSuggestionChatModel", Summary: "Get the explore-mode suggestion model", SuccessStatus: http.StatusOK}), h.getSuggestionChatModel)
+	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodPut, Path: "/chat_model/suggestion-default", OperationID: "setSuggestionChatModel", Summary: "Set the explore-mode suggestion model", SuccessStatus: http.StatusOK}), h.setSuggestionChatModel)
 	idParameter := []apicontract.Parameter{apicontract.PositiveIntegerPathParameter("id")}
 	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/chat_model/{id}", OperationID: "getChatModel", Summary: "Get a chat model", SuccessStatus: http.StatusOK, Parameters: idParameter}), h.chatModelByID)
 	apicontract.RegisterJSON(r, registry, secured(apicontract.Operation{Method: http.MethodPost, Path: "/chat_model", OperationID: "createChatModel", Summary: "Create a chat model", SuccessStatus: http.StatusCreated}), h.createChatModel)
@@ -139,6 +141,27 @@ func (h *ChatModelHandler) getTitleChatModel(r *http.Request, _ apicontract.NoBo
 	chatModel, err := h.service.TitleModel(r.Context())
 	if err != nil {
 		return chatModelHTTPResponse{}, dto.ErrResourceNotFound("Title generation model").WithDebugInfo(err.Error())
+	}
+	return chatModelResponse(chatModel), nil
+}
+
+func (h *ChatModelHandler) getSuggestionChatModel(r *http.Request, _ apicontract.NoBody) (chatModelHTTPResponse, error) {
+	chatModel, err := h.service.SuggestionModel(r.Context())
+	if err != nil {
+		return chatModelHTTPResponse{}, dto.ErrResourceNotFound("Suggestion model").WithDebugInfo(err.Error())
+	}
+	return chatModelResponse(chatModel), nil
+}
+
+func (h *ChatModelHandler) setSuggestionChatModel(r *http.Request, input setSuggestionModelRequest) (chatModelHTTPResponse, error) {
+	userID, err := authenticatedUserID(r)
+	if err != nil {
+		return chatModelHTTPResponse{}, err
+	}
+
+	chatModel, err := h.service.SetSuggestionModel(r.Context(), input.ModelID, userID)
+	if err != nil {
+		return chatModelHTTPResponse{}, dto.ErrValidationInvalidInput("The suggestion model must be an enabled model you manage").WithDebugInfo(err.Error())
 	}
 	return chatModelResponse(chatModel), nil
 }

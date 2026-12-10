@@ -179,12 +179,14 @@ func (s *server) buildRouter() (http.Handler, *mux.Router) {
 
 	// Auth middleware
 	rateLimitMW := middleware.RateLimitByUserID(s.q, s.cfg.OPENAI.RATELIMIT)
+	approvalMW := middleware.RequireApproval(s.q)
 	adminRouter.Use(mux.MiddlewareFunc(middleware.Chain(
 		middleware.AdminAuthMiddleware(s.jwtSecret.Secret),
 		rateLimitMW,
 	)))
 	userRouter.Use(mux.MiddlewareFunc(middleware.Chain(
 		middleware.UserAuthMiddleware(s.jwtSecret.Secret),
+		approvalMW,
 		rateLimitMW,
 	)))
 

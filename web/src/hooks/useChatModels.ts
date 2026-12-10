@@ -4,8 +4,10 @@ import { useAuthStore } from '@/store'
 import {
   createChatModel,
   deleteChatModel,
+  getSuggestionChatModel,
   getTitleChatModel,
   listChatModels,
+  setSuggestionChatModel,
   setTitleChatModel,
   updateChatModel,
 } from '@/api/generated_client'
@@ -14,11 +16,12 @@ import type { ChatModelHttpResponse, CreateChatModelRequest } from '@/api/genera
 import { queryClient as sharedQueryClient } from '@/plugins/queryClient'
 
 // Every chat-model query lives under ['chat_models'], so invalidating
-// chatModelKeys.all refreshes the list, the default model, and the title model.
+// chatModelKeys.all refreshes the list, the default model, and the title and suggestion models.
 export const chatModelKeys = {
   all: ['chat_models'] as const,
   default: ['chat_models', 'default'] as const,
   title: ['chat_models', 'title'] as const,
+  suggestion: ['chat_models', 'suggestion'] as const,
 }
 
 const STALE_TIME = 5 * 60 * 1000
@@ -61,6 +64,15 @@ export const useChatModels = () => {
     return useQuery<ChatModelHttpResponse>({
       queryKey: chatModelKeys.title,
       queryFn: () => getTitleChatModel(),
+      retry: false,
+      enabled,
+    })
+  }
+
+  const useSuggestionChatModelQuery = () => {
+    return useQuery<ChatModelHttpResponse>({
+      queryKey: chatModelKeys.suggestion,
+      queryFn: () => getSuggestionChatModel(),
       retry: false,
       enabled,
     })
@@ -112,6 +124,17 @@ export const useChatModels = () => {
     })
   }
 
+  const useSetSuggestionChatModelMutation = (callbacks: MutationCallbacks<ChatModelHttpResponse> = {}) => {
+    return useMutation<ChatModelHttpResponse, Error, number>({
+      mutationFn: (modelId: number) => setSuggestionChatModel({ body: { modelId } }),
+      onSuccess: (data) => {
+        invalidateModels()
+        callbacks.onSuccess?.(data)
+      },
+      onError: callbacks.onError,
+    })
+  }
+
   return {
     useChatModelsQuery,
     useDefaultChatModelQuery,
@@ -120,5 +143,7 @@ export const useChatModels = () => {
     useDeleteChatModelMutation,
     useCreateChatModelMutation,
     useSetTitleChatModelMutation,
+    useSuggestionChatModelQuery,
+    useSetSuggestionChatModelMutation,
   }
 }

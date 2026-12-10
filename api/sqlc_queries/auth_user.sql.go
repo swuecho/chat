@@ -11,9 +11,9 @@ import (
 )
 
 const createAuthUser = `-- name: CreateAuthUser :one
-INSERT INTO auth_user (email, "password", first_name, last_name, username, is_staff, is_superuser)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined
+INSERT INTO auth_user (email, "password", first_name, last_name, username, is_staff, is_superuser, is_approved)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved
 `
 
 type CreateAuthUserParams struct {
@@ -24,6 +24,7 @@ type CreateAuthUserParams struct {
 	Username    string `json:"username"`
 	IsStaff     bool   `json:"isStaff"`
 	IsSuperuser bool   `json:"isSuperuser"`
+	IsApproved  bool   `json:"isApproved"`
 }
 
 func (q *Queries) CreateAuthUser(ctx context.Context, arg CreateAuthUserParams) (AuthUser, error) {
@@ -35,6 +36,7 @@ func (q *Queries) CreateAuthUser(ctx context.Context, arg CreateAuthUserParams) 
 		arg.Username,
 		arg.IsStaff,
 		arg.IsSuperuser,
+		arg.IsApproved,
 	)
 	var i AuthUser
 	err := row.Scan(
@@ -49,6 +51,7 @@ func (q *Queries) CreateAuthUser(ctx context.Context, arg CreateAuthUserParams) 
 		&i.IsStaff,
 		&i.IsActive,
 		&i.DateJoined,
+		&i.IsApproved,
 	)
 	return i, err
 }
@@ -63,7 +66,7 @@ func (q *Queries) DeleteAuthUser(ctx context.Context, email string) error {
 }
 
 const getAllAuthUsers = `-- name: GetAllAuthUsers :many
-SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined FROM auth_user ORDER BY id
+SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user ORDER BY id
 `
 
 func (q *Queries) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
@@ -87,6 +90,7 @@ func (q *Queries) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
 			&i.IsStaff,
 			&i.IsActive,
 			&i.DateJoined,
+			&i.IsApproved,
 		); err != nil {
 			return nil, err
 		}
@@ -102,7 +106,7 @@ func (q *Queries) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
 }
 
 const getAuthUserByEmail = `-- name: GetAuthUserByEmail :one
-SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined FROM auth_user WHERE email = $1
+SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user WHERE email = $1
 `
 
 func (q *Queries) GetAuthUserByEmail(ctx context.Context, email string) (AuthUser, error) {
@@ -120,12 +124,13 @@ func (q *Queries) GetAuthUserByEmail(ctx context.Context, email string) (AuthUse
 		&i.IsStaff,
 		&i.IsActive,
 		&i.DateJoined,
+		&i.IsApproved,
 	)
 	return i, err
 }
 
 const getAuthUserByID = `-- name: GetAuthUserByID :one
-SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined FROM auth_user WHERE id = $1
+SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user WHERE id = $1
 `
 
 func (q *Queries) GetAuthUserByID(ctx context.Context, id int32) (AuthUser, error) {
@@ -143,6 +148,7 @@ func (q *Queries) GetAuthUserByID(ctx context.Context, id int32) (AuthUser, erro
 		&i.IsStaff,
 		&i.IsActive,
 		&i.DateJoined,
+		&i.IsApproved,
 	)
 	return i, err
 }
@@ -225,7 +231,7 @@ func (q *Queries) GetUserAnalysisByEmail(ctx context.Context, arg GetUserAnalysi
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined FROM auth_user WHERE email = $1
+SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AuthUser, error) {
@@ -243,6 +249,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (AuthUser, e
 		&i.IsStaff,
 		&i.IsActive,
 		&i.DateJoined,
+		&i.IsApproved,
 	)
 	return i, err
 }
@@ -435,7 +442,8 @@ SELECT
     COALESCE(user_stats.total_token_count, 0) AS total_token_count,
     COALESCE(user_stats.total_messages_3_days, 0) AS total_chat_messages_3_days,
     COALESCE(user_stats.total_token_count_3_days, 0) AS total_token_count_3_days,
-    COALESCE(auth_user_management.rate_limit, $3::INTEGER) AS rate_limit
+    COALESCE(auth_user_management.rate_limit, $3::INTEGER) AS rate_limit,
+    (auth_user.is_approved OR auth_user.is_superuser)::BOOLEAN AS is_approved
 FROM auth_user
 LEFT JOIN (
     SELECT chat_message_stats.user_id, 
@@ -471,6 +479,7 @@ type GetUserStatsRow struct {
 	TotalChatMessages3Days int64  `json:"totalChatMessages3Days"`
 	TotalTokenCount3Days   int64  `json:"totalTokenCount3Days"`
 	RateLimit              int32  `json:"rateLimit"`
+	IsApproved             bool   `json:"isApproved"`
 }
 
 func (q *Queries) GetUserStats(ctx context.Context, arg GetUserStatsParams) ([]GetUserStatsRow, error) {
@@ -491,6 +500,7 @@ func (q *Queries) GetUserStats(ctx context.Context, arg GetUserStatsParams) ([]G
 			&i.TotalChatMessages3Days,
 			&i.TotalTokenCount3Days,
 			&i.RateLimit,
+			&i.IsApproved,
 		); err != nil {
 			return nil, err
 		}
@@ -503,6 +513,20 @@ func (q *Queries) GetUserStats(ctx context.Context, arg GetUserStatsParams) ([]G
 		return nil, err
 	}
 	return items, nil
+}
+
+const isUserApproved = `-- name: IsUserApproved :one
+SELECT (is_approved OR is_superuser)::BOOLEAN AS approved
+FROM auth_user
+WHERE id = $1
+`
+
+// Superusers are always treated as approved.
+func (q *Queries) IsUserApproved(ctx context.Context, id int32) (bool, error) {
+	row := q.db.QueryRowContext(ctx, isUserApproved, id)
+	var approved bool
+	err := row.Scan(&approved)
+	return approved, err
 }
 
 const updateAuthUser = `-- name: UpdateAuthUser :one
@@ -528,6 +552,24 @@ func (q *Queries) UpdateAuthUser(ctx context.Context, arg UpdateAuthUserParams) 
 	var i UpdateAuthUserRow
 	err := row.Scan(&i.FirstName, &i.LastName, &i.Email)
 	return i, err
+}
+
+const updateAuthUserApprovalByEmail = `-- name: UpdateAuthUserApprovalByEmail :one
+UPDATE auth_user SET is_approved = $2
+WHERE email = $1
+RETURNING is_approved
+`
+
+type UpdateAuthUserApprovalByEmailParams struct {
+	Email      string `json:"email"`
+	IsApproved bool   `json:"isApproved"`
+}
+
+func (q *Queries) UpdateAuthUserApprovalByEmail(ctx context.Context, arg UpdateAuthUserApprovalByEmailParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, updateAuthUserApprovalByEmail, arg.Email, arg.IsApproved)
+	var is_approved bool
+	err := row.Scan(&is_approved)
+	return is_approved, err
 }
 
 const updateAuthUserByEmail = `-- name: UpdateAuthUserByEmail :one

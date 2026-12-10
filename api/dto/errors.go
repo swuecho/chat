@@ -86,6 +86,12 @@ var (
 		Code:     ErrAuth + "_005",
 		Message:  "Access denied",
 	}
+	ErrAuthApprovalPending = APIError{
+		HTTPCode: http.StatusForbidden,
+		Code:     ErrAuth + "_006",
+		Message:  "Account pending approval",
+		Detail:   "An administrator must approve your account before you can send messages",
+	}
 
 	// Resource errors
 	ErrResourceNotFoundGeneric = APIError{

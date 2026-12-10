@@ -647,6 +647,52 @@
         ]
       }
     },
+    "/api/admin/user_approval": {
+      "post": {
+        "operationId": "updateUserApproval",
+        "summary": "Approve or revoke a user",
+        "tags": [
+          "Admin users"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserApprovalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/userApprovalHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/admin/user_chat_model_privilege": {
       "get": {
         "operationId": "listUserChatModelPrivileges",
@@ -1524,6 +1570,9 @@
                       "isTitleModel": {
                         "type": "boolean"
                       },
+                      "isSuggestionModel": {
+                        "type": "boolean"
+                      },
                       "lastUsageTime": {
                         "type": "string",
                         "format": "date-time"
@@ -1549,6 +1598,7 @@
                       "isEnable",
                       "apiType",
                       "isTitleModel",
+                      "isSuggestionModel",
                       "messageCount"
                     ]
                   },
@@ -1626,6 +1676,86 @@
         "tags": [
           "Models"
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chatModelHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/chat_model/suggestion-default": {
+      "get": {
+        "operationId": "getSuggestionChatModel",
+        "summary": "Get the explore-mode suggestion model",
+        "tags": [
+          "Models"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/chatModelHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "setSuggestionChatModel",
+        "summary": "Set the explore-mode suggestion model",
+        "tags": [
+          "Models"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/setSuggestionModelRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -5284,6 +5414,23 @@
           "recentActivity"
         ]
       },
+      "UserApprovalRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "approved"
+        ]
+      },
       "WorkspaceResponse": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -5676,6 +5823,9 @@
           },
           "isTitleModel": {
             "type": "boolean"
+          },
+          "isSuggestionModel": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false,
@@ -5694,7 +5844,8 @@
           "httpTimeOut",
           "isEnable",
           "apiType",
-          "isTitleModel"
+          "isTitleModel",
+          "isSuggestionModel"
         ]
       },
       "chatModelPrivilegeRequest": {
@@ -5904,6 +6055,9 @@
           },
           "isTitleModel": {
             "type": "boolean"
+          },
+          "isSuggestionModel": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false,
@@ -5922,7 +6076,8 @@
           "apiType",
           "isEnable",
           "userId",
-          "isTitleModel"
+          "isTitleModel",
+          "isSuggestionModel"
         ]
       },
       "createChatSessionRequest": {
@@ -6576,6 +6731,19 @@
           "offset"
         ]
       },
+      "setSuggestionModelRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "modelId": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "modelId"
+        ]
+      },
       "setTitleModelRequest": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -6904,6 +7072,23 @@
           "session-uuid"
         ]
       },
+      "userApprovalHTTPResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "approved"
+        ]
+      },
       "userStatsPageHTTPResponse": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -6936,6 +7121,9 @@
                 },
                 "rateLimit": {
                   "type": "integer"
+                },
+                "isApproved": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false,
@@ -6949,7 +7137,8 @@
                 "totalChatMessages3Days",
                 "totalChatMessages3DaysTokenCount",
                 "avgChatMessages3DaysTokenCount",
-                "rateLimit"
+                "rateLimit",
+                "isApproved"
               ]
             },
             "type": "array"

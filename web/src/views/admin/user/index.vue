@@ -5,8 +5,8 @@
 // The Rate Limit column should be editable, and the value should be updated in the backend using api 'UpdateRateLimit(user_email, rate_limit)'
 // vue3 code should be in <script lang="ts" setup> style.
 import { computed, h, onMounted, reactive, ref } from 'vue'
-import { NButton, NCard, NDataTable, NEmpty, NForm, NFormItem, NInput, NModal, useMessage } from 'naive-ui'
-import { getUserStats, updateAdminUser, updateUserRateLimit } from '@/api/generated_client'
+import { NButton, NCard, NDataTable, NEmpty, NForm, NFormItem, NInput, NModal, NSwitch, useMessage } from 'naive-ui'
+import { getUserStats, updateAdminUser, updateUserApproval, updateUserRateLimit } from '@/api/generated_client'
 import { t } from '@/locales'
 import UserAnalysisModal from '@/components/admin/UserAnalysisModal.vue'
 
@@ -27,6 +27,7 @@ interface UserData {
   totalChatMessages3DaysTokenCount: number
   totalChatMessages3DaysAvgTokenCount: number
   rateLimit: string
+  isApproved: boolean
 }
 const tableData = ref<UserData[]>([])
 const loading = ref<boolean>(true)
@@ -55,6 +56,16 @@ const columns = [
     },
   },
 
+  {
+    title: t('admin.approved'),
+    key: 'isApproved',
+    width: 100,
+    render: (row: UserData) => h(NSwitch, {
+      value: row.isApproved,
+      size: 'small',
+      onUpdateValue: (value: boolean) => handleApprovalChange(row, value),
+    }),
+  },
   {
     title: t('admin.rateLimit10Min'),
     key: 'rateLimit',
@@ -117,15 +128,12 @@ const pagination = reactive({
 async function fetchData() {
   loading.value = true
   try {
-    const { data, total } = await getUserStats({ body: { page: pagination.page, size: pagination.pageSize } })
-    tableData.value = data
+    const { items, total } = await getUserStats({ body: { page: pagination.page, size: pagination.pageSize } })
+    tableData.value = items
     pagination.itemCount = total
   }
   catch (err: any) {
-    if (err.response.status === 401)
-      ms_ui.error(t(err.response.data.message))
-    else
-      ms_ui.error(t(err.response.data.message))
+    ms_ui.error(err?.message || t('common.fetchFailed'))
   }
   finally {
     loading.value = false
@@ -138,6 +146,19 @@ onMounted(() => {
 
 async function handleRefresh() {
   await fetchData()
+}
+
+async function handleApprovalChange(row: UserData, approved: boolean) {
+  const previous = row.isApproved
+  row.isApproved = approved
+  try {
+    await updateUserApproval({ body: { email: row.email, approved } })
+    ms_ui.success(t('common.updateSuccess'))
+  }
+  catch (error: any) {
+    row.isApproved = previous
+    ms_ui.error(error?.message || t('common.updateFailed'))
+  }
 }
 
 async function handleSave() {
@@ -198,7 +219,7 @@ async function handleSave() {
   </div>
   <NDataTable
     size="small" :loading="loading" remote :data="filteredData" :columns="columns"
-    :pagination="pagination" :scroll-x="880" :single-line="false"
+    :pagination="pagination" :scroll-x="980" :single-line="false"
   >
     <template #empty>
       <NEmpty :description="t('admin.noUsers')" />
