@@ -91,7 +91,15 @@ const createChatModelMutation = useChatModels().useCreateChatModelMutation()
 
 async function addRow() {
   // create a new chat model, the name is randon string
-  createChatModelMutation.mutate(formData.value)
+  createChatModelMutation.mutate({
+    ...formData.value,
+    // Fields the create endpoint ignores or defaults; sent to satisfy the request contract.
+    id: 0,
+    userId: 0,
+    httpTimeOut: 120,
+    isTitleModel: false,
+    isSuggestionModel: false,
+  })
   // add it to the data array
   emit('newRowAdded')
 }

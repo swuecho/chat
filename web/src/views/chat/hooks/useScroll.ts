@@ -1,19 +1,17 @@
-import type { Ref } from 'vue'
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import type { ShallowRef } from 'vue'
+import { nextTick, onUnmounted, watch } from 'vue'
 
 type ScrollElement = HTMLDivElement | null
 
 interface ScrollReturn {
-  scrollRef: Ref<ScrollElement>
+  scrollRef: Readonly<ShallowRef<ScrollElement>>
   scrollToBottom: () => Promise<void>
   scrollToTop: () => Promise<void>
   scrollToBottomIfAtBottom: () => Promise<void>
   smoothScrollToBottomIfAtBottom: () => Promise<void>
 }
 
-export function useScroll(): ScrollReturn {
-  const scrollRef = ref<ScrollElement>(null)
-
+export function useScroll(scrollRef: Readonly<ShallowRef<ScrollElement>>): ScrollReturn {
   // State tracking for scroll behavior
   let isAutoScrolling = false
   let manualScrollTimeout: number | null = null

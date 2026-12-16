@@ -29,7 +29,6 @@ import { getChatInstructions } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
 
 import { API_TYPES, API_TYPE_DISPLAY_NAMES } from '@/constants/apiTypes'
-import type { ChatModelHttpResponse as ChatModel } from '@/api/generated_client'
 
 const props = defineProps<{
   uuid: string
@@ -48,7 +47,7 @@ const chatModelOptionsByProvider = computed(() => {
   if (!data?.value)
     return []
 
-  const enabledModels = data.value.filter((x: ChatModel) => x.isEnable)
+  const enabledModels = data.value.filter((x: Chat.ChatModel) => x.isEnable)
 
   // Group models by apiType
   const modelsByApiType = enabledModels.reduce((acc, model) => {
@@ -58,7 +57,7 @@ const chatModelOptionsByProvider = computed(() => {
 
     acc[apiType].push(model)
     return acc
-  }, {} as Record<string, ChatModel[]>)
+  }, {} as Record<string, Chat.ChatModel[]>)
 
   // Define provider order and display names
   const apiTypeConfig = {

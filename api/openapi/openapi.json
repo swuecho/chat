@@ -6459,9 +6459,15 @@
           "tokenCount": {
             "type": "integer"
           },
-          "raw": true,
-          "artifacts": true,
-          "suggestedQuestions": true
+          "raw": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "artifacts": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "suggestedQuestions": {
+            "$comment": "Arbitrary JSON value"
+          }
         },
         "additionalProperties": false,
         "type": "object",
@@ -6781,9 +6787,15 @@
           "model": {
             "type": "string"
           },
-          "tags": true,
-          "session": true,
-          "conversation": true,
+          "tags": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "session": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "conversation": {
+            "$comment": "Arbitrary JSON value"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6824,7 +6836,9 @@
                 "summary": {
                   "type": "string"
                 },
-                "tags": true,
+                "tags": {
+                  "$comment": "Arbitrary JSON value"
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"

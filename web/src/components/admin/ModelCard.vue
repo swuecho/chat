@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { NBadge, NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect, NSpin, NSwitch, useDialog, useMessage } from 'naive-ui'
+import { NBadge, NButton, NCard, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSpin, NSwitch, useDialog, useMessage } from 'naive-ui'
 import copy from 'copy-to-clipboard'
 import { t } from '@/locales'
 import { useChatModels } from '@/hooks/useChatModels'
@@ -92,6 +92,7 @@ function toUpdatePayload(model: Chat.ChatModel): CreateChatModelRequest {
     isEnable: model.isEnable,
     userId: model.userId,
     isTitleModel: model.isTitleModel,
+    isSuggestionModel: model.isSuggestionModel,
   }
 }
 
@@ -121,7 +122,7 @@ function handleDelete() {
   }
 }
 
-function copyJson() {
+async function copyJson() {
   // Create a clean copy without Vue reactivity
   const dataToCopy = {
     name: editData.value.name,
@@ -137,7 +138,7 @@ function copyJson() {
   }
 
   const text = JSON.stringify(dataToCopy, null, 2)
-  const success = copy(text)
+  const success = await copy(text)
 
   if (success)
     ms_ui.success(t('admin.chat_model.copy_success'))
@@ -274,8 +275,8 @@ function copyJson() {
               </div>
               <div class="space-y-4">
                 <NFormItem :label="t('admin.chat_model.orderNumber')">
-                  <NInput
-                    v-model:value="editData.orderNumber" placeholder="0"
+                  <NInputNumber
+                    v-model:value="editData.orderNumber" placeholder="0" :min="0" :precision="0"
                     :disabled="chatModelMutation.isPending.value"
                   />
                 </NFormItem>

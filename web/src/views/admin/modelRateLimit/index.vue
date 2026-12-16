@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
-import { NButton, NDataTable, NEmpty, NInput, NModal, useDialog, useMessage } from 'naive-ui'
+import { NButton, NDataTable, NEmpty, NInput, NInputNumber, NModal, useDialog, useMessage } from 'naive-ui'
 import AddChatModelForm from './addChatModelForm.vue'
 import { deleteUserChatModelPrivilege, listUserChatModelPrivileges, updateUserChatModelPrivilege } from '@/api/generated_client'
 import { SvgIcon } from '@/components/common'
@@ -30,7 +30,7 @@ async function refreshData() {
 }
 
 async function updateRow(row: Chat.ChatModelPrivilege) {
-  await updateUserChatModelPrivilege({ path: { id: Number(row.id) }, body: { ...row, rateLimit: parseInt(row.rateLimit) } })
+  await updateUserChatModelPrivilege({ path: { id: Number(row.id) }, body: { ...row } })
   message.success(t('common.updateSuccess'))
 }
 
@@ -66,11 +66,13 @@ function createColumns(): DataTableColumns<Chat.ChatModelPrivilege> {
     key: 'rateLimit',
     width: 150,
     render(row: Chat.ChatModelPrivilege) {
-      return h(NInput, {
-        value: row.rateLimit.toString(),
-        onUpdateValue(v: string) {
-          // assuming that `data` is an array of FormData objects
-          row.rateLimit = v
+      return h(NInputNumber, {
+        value: row.rateLimit,
+        min: 0,
+        precision: 0,
+        showButton: false,
+        onUpdateValue(v: number | null) {
+          row.rateLimit = v ?? 0
         },
         onBlur: () => updateRow(row),
         inputProps: { 'aria-label': `${t('admin.rateLimit')} ${row.userEmail}` },

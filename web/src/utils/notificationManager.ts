@@ -33,6 +33,10 @@ class NotificationManager {
     this.messageInstance = instance
   }
 
+  hasMessageInstance(): boolean {
+    return this.messageInstance !== null
+  }
+
   private generateId(): string {
     return `notification_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
   }
@@ -209,7 +213,7 @@ export function useNotification() {
   const message = useMessage()
 
   // Initialize message instance if not already set
-  if (!notificationManager.messageInstance)
+  if (!notificationManager.hasMessageInstance())
     notificationManager.setMessageInstance(message)
 
   return {

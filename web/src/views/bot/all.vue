@@ -84,8 +84,8 @@ function handleShowCode(post: Snapshot.PostLink) {
     title: t('bot.showCode'),
     content: () => h('code', { class: 'whitespace-pre-wrap' }, code),
     positiveText: t('common.copy'),
-    onPositiveClick: () => {
-      const success = copy(code)
+    onPositiveClick: async () => {
+      const success = await copy(code)
       if (success)
         message.success(t('common.success'))
       else
@@ -105,8 +105,8 @@ function openPostUrl(uuid: string) {
     window.open(postUrl(uuid), '_blank')
 }
 
-function copyToClipboard(text: string) {
-  const success = copy(text)
+async function copyToClipboard(text: string) {
+  const success = await copy(text)
   if (success)
     message.success(t('common.success'))
   else

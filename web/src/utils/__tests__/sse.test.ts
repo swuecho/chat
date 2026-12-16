@@ -113,7 +113,9 @@ describe('consumeAnswerEvents', () => {
       yield { type: 'completed' as const, persisted: true }
     }
 
-    await consumeAnswerEvents(events(), event => received.push(event.type))
+    await consumeAnswerEvents(events(), (event) => {
+      received.push(event.type)
+    })
 
     expect(received).toEqual(['delta', 'completed'])
   })

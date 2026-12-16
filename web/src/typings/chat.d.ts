@@ -81,13 +81,14 @@ declare namespace Chat {
     text: string
   }
 
-  type ChatModel = import('../api/generated/types.gen').ChatModelHttpResponse
+  // Models as returned by the list endpoint, including usage fields.
+  type ChatModel = import('../api/generated/types.gen').ListChatModelsResponse[number]
 
   type ChatModelPrivilege = import('../api/generated/types.gen').ChatModelPrivilege
 
   interface Comment {
     uuid: string
-    chatMessageUuid: string
+    chatMessageUuid?: string
     content: string
     createdAt: string
     authorUsername: string

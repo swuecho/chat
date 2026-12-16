@@ -3,12 +3,11 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import MarkdownIt from 'markdown-it'
 import mermaid from 'mermaid'
 import hljs from 'highlight.js'
-import type { Artifact } from '@/typings/chat'
 import { sanitizeHtml, sanitizeHtmlDocument, sanitizeSvg } from '@/utils/sanitize'
 import { t } from '@/locales'
 
 interface Props {
-  artifact: Artifact
+  artifact: Chat.Artifact
 }
 
 const props = defineProps<Props>()
@@ -82,7 +81,7 @@ const highlightedJson = computed(() => hljs.highlight(formattedJson.value.conten
     </div>
 
     <div v-else-if="artifact.type === 'html'" class="html-artifact">
-      <iframe :srcdoc="sanitizedHtml" class="html-iframe" sandbox referrerpolicy="no-referrer" :title="$t('artifact.htmlPreview')" />
+      <iframe :srcdoc="sanitizedHtml" class="html-iframe" sandbox="" referrerpolicy="no-referrer" :title="$t('artifact.htmlPreview')" />
     </div>
 
     <div v-else-if="artifact.type === 'svg'" class="svg-artifact">

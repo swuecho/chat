@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SelectOption } from 'naive-ui'
 import { NButton, NForm, NFormItem, NInput, NSelect } from 'naive-ui'
 import { computed, ref } from 'vue'
 import { createUserChatModelPrivilege } from '@/api/generated_client'

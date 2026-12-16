@@ -1,3 +1,5 @@
+import type { ComputedRef, Ref } from 'vue'
+
 export interface ThinkingContent {
   id?: string
   content: string
@@ -37,12 +39,12 @@ export interface ThinkingParserConfig {
 }
 
 export interface ThinkingComposableReturn {
-  thinkingContent: ThinkingContent | null
-  hasThinking: boolean
-  isExpanded: boolean
+  thinkingContent: ComputedRef<ThinkingContent | null>
+  hasThinking: ComputedRef<boolean>
+  isExpanded: Ref<boolean>
   toggleExpanded: () => void
   setExpanded: (expanded: boolean) => void
-  parsedResult: ThinkingParseResult | null
+  parsedResult: Ref<ThinkingParseResult | null>
   refreshParse: () => void
   updateText: (newText: string) => void
 }

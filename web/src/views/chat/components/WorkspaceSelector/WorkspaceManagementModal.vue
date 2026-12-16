@@ -327,7 +327,7 @@ async function reorderWorkspaces(fromIndex: number, toIndex: number) {
               'workspace-grid-item--dragging': draggedWorkspace?.uuid === workspace.uuid,
             }"
             :draggable="dragMode"
-            @dragstart="handleDragStart($event, workspace, index)"
+            @dragstart="handleDragStart($event, workspace)"
             @dragover="handleDragOver($event, index)"
             @dragleave="handleDragLeave"
             @drop="handleDrop($event, index)"

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -14,7 +14,7 @@ const props = defineProps({
 
 const showTopButton = ref(false)
 const showBottomButton = ref(false)
-const scrollableElement = ref(null)
+const scrollableElement = ref<Element | null>(null)
 
 const scrollToTop = () => {
   if (!scrollableElement.value)
@@ -34,7 +34,7 @@ const scrollToBottom = () => {
   })
 }
 
-let scrollTimeoutId = null
+let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null
 
 const handleScroll = () => {
   if (!scrollableElement.value)
@@ -74,7 +74,7 @@ const initializeScrollHandling = () => {
   const element = document.querySelector(props.targetSelector)
   if (element) {
     scrollableElement.value = element
-    scrollableElement.value.addEventListener('scroll', handleScroll)
+    element.addEventListener('scroll', handleScroll)
     handleScroll() // Check initial scroll position
   }
   else {

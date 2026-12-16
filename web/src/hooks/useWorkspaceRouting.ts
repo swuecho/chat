@@ -127,7 +127,7 @@ export function useWorkspaceRouting() {
     if (sessionFromUrl && sessionFromUrl !== sessionStore.activeSessionUuid) {
       const session = sessionStore.getChatSessionByUuid(sessionFromUrl)
       if (session)
-        sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid, sessionFromUrl)
+        sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionFromUrl)
     }
   }
 

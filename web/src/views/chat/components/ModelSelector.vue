@@ -4,7 +4,6 @@ import { NForm, NSelect, useMessage } from 'naive-ui'
 import { formatLastUsed } from '@/utils/date'
 import { useSessionStore } from '@/store'
 import { useChatModels } from '@/hooks/useChatModels'
-import type { ChatModelHttpResponse as ChatModel } from '@/api/generated_client'
 import { API_TYPES, API_TYPE_DISPLAY_NAMES } from '@/constants/apiTypes'
 
 const props = defineProps<{
@@ -18,7 +17,7 @@ const { useChatModelsQuery } = useChatModels()
 const chatSession = computed(() => sessionStore.getChatSessionByUuid(props.uuid))
 const { data, isLoading, isError } = useChatModelsQuery()
 
-const optionFromModel = (model: ChatModel) => ({
+const optionFromModel = (model: Chat.ChatModel) => ({
   label: () => h('div', {}, [
     model.label,
     h('span', { style: 'color: #999; font-size: 0.8rem; margin-left: 4px' },
@@ -31,7 +30,7 @@ const chatModelOptions = computed(() => {
   if (!data?.value)
     return []
 
-  const enabledModels = data.value.filter((x: ChatModel) => x.isEnable)
+  const enabledModels = data.value.filter((x: Chat.ChatModel) => x.isEnable)
   const modelsByApiType = enabledModels.reduce((acc, model) => {
     const apiType = model.apiType || 'unknown'
     if (!acc[apiType])
@@ -39,7 +38,7 @@ const chatModelOptions = computed(() => {
 
     acc[apiType].push(model)
     return acc
-  }, {} as Record<string, ChatModel[]>)
+  }, {} as Record<string, Chat.ChatModel[]>)
 
   const apiTypeConfig = {
     [API_TYPES.OPENAI]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.OPENAI], order: 1 },
@@ -74,9 +73,9 @@ const chatModelOptions = computed(() => {
 const defaultModel = computed(() => {
   if (!data?.value)
     return undefined
-  const defaultModels = data.value.filter((x: ChatModel) => x.isDefault && x.isEnable)
+  const defaultModels = data.value.filter((x: Chat.ChatModel) => x.isDefault && x.isEnable)
   if (!defaultModels.length) {
-    const enabledModels = data.value.filter((x: ChatModel) => x.isEnable)
+    const enabledModels = data.value.filter((x: Chat.ChatModel) => x.isEnable)
     if (!enabledModels.length)
       return undefined
     enabledModels.sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0))
@@ -123,7 +122,7 @@ const handleUserUpdate = async (newModel: string | undefined) => {
 
   try {
     await sessionStore.updateSession(props.uuid, { model: newModel })
-    const selected = data?.value?.find((model: ChatModel) => model.name === newModel)
+    const selected = data?.value?.find((model: Chat.ChatModel) => model.name === newModel)
     const displayName = selected?.label || newModel
     message.success(`Model updated to ${displayName}`)
   }

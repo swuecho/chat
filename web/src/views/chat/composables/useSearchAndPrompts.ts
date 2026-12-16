@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
+import type { AutoCompleteOption } from 'naive-ui'
 import type { OnSelect } from 'naive-ui/es/auto-complete/src/interface'
 import { useDebounce } from './usePerformanceOptimizations'
 import { usePromptStore, useSessionStore } from '@/store'
@@ -14,10 +15,7 @@ interface ChatItem {
   title: string
 }
 
-interface SearchOption {
-  label: string
-  value: string
-}
+type SearchOption = AutoCompleteOption & { label: string, value: string }
 
 export function useSearchAndPrompts() {
   const prompt = ref<string>('')

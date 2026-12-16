@@ -408,6 +408,9 @@ export type MessageHttpResponse = {
     isDeleted: boolean;
     isPin: boolean;
     tokenCount: number;
+    raw: unknown;
+    artifacts: unknown;
+    suggestedQuestions: unknown;
 };
 
 export type MessageHttpStatusResponse = {
@@ -490,6 +493,9 @@ export type SnapshotHttpResponse = {
     title: string;
     summary: string;
     model: string;
+    tags: unknown;
+    session: unknown;
+    conversation: unknown;
     createdAt: string;
     text: string;
 };
@@ -499,6 +505,7 @@ export type SnapshotListHttpResponse = {
         uuid: string;
         title: string;
         summary: string;
+        tags: unknown;
         createdAt: string;
         typ: string;
     }>;

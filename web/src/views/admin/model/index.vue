@@ -12,10 +12,10 @@ const dialogVisible = ref(false)
 const modelQuery = useChatModels().useChatModelsQuery()
 
 const isLoading = modelQuery.isPending
-const data = ref<Chat.ChatModel[]>(toRaw(modelQuery.data.value))
+const data = ref<Chat.ChatModel[]>(toRaw(modelQuery.data.value) ?? [])
 
 watch(modelQuery.data, () => {
-  data.value = toRaw(modelQuery.data.value)
+  data.value = toRaw(modelQuery.data.value) ?? []
 })
 
 async function newRowEventHandle() {

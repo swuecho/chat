@@ -1,5 +1,5 @@
 <script lang='ts' setup>
-import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, toRef, useTemplateRef, watch } from 'vue'
 import { NAutoComplete, NButton, NInput, NModal, NSpin } from 'naive-ui'
 import { v7 as uuidv7 } from 'uuid'
 import { useSlashToFocus } from '../hooks/useSlashToFocus'
@@ -42,7 +42,8 @@ const { handleApiError } = useErrorHandling()
 const sessionUuid = toRef(props, 'sessionUuid')
 
 const { isMobile } = useBasicLayout()
-const { scrollRef, scrollToBottom, smoothScrollToBottomIfAtBottom } = useScroll()
+const scrollRef = useTemplateRef<HTMLDivElement>('scrollRef')
+const { scrollToBottom, smoothScrollToBottomIfAtBottom } = useScroll(scrollRef)
 // Initialize composables
 const conversationFlow = useConversationFlow(sessionUuid, scrollToBottom, smoothScrollToBottomIfAtBottom)
 const regenerate = useRegenerate(sessionUuid)

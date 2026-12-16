@@ -146,9 +146,11 @@ function displayCapture(capture?: CapturedSample): string {
 
 const displayJSON = (value?: unknown) => JSON.stringify(value ?? {}, null, 2)
 
-function copySecret() {
-  copy(createdSecret.value)
-  message.success('API key copied')
+async function copySecret() {
+  if (await copy(createdSecret.value))
+    message.success('API key copied')
+  else
+    message.error('Failed to copy API key')
 }
 
 const columns: DataTableColumns<VirtualApiKey> = [
