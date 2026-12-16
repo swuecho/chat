@@ -224,10 +224,7 @@ var (
 		Code:     ErrModel + "_005",
 		Message:  "Failed to stream Claude response",
 	}
-
-	// Deprecated: use ErrClaudeResponseFailed instead.
-	ErrClaudeResponseFaild = ErrClaudeResponseFailed
-	ErrOpenAIStreamFailed  = APIError{
+	ErrOpenAIStreamFailed = APIError{
 		HTTPCode: http.StatusInternalServerError,
 		Code:     ErrModel + "_006",
 		Message:  "Failed to stream OpenAI response",
@@ -403,9 +400,7 @@ func MapDatabaseError(err error) error {
 	if strings.Contains(err.Error(), "connection refused") ||
 		strings.Contains(err.Error(), "no such host") ||
 		strings.Contains(err.Error(), "connection reset by peer") {
-		dbErr := ErrDatabaseConnection
-		dbErr.DebugInfo = err.Error()
-		return dbErr
+		return ErrDatabaseConnection.WithDebugInfo(err.Error())
 	}
 
 	var pgErr *pgconn.PgError
@@ -414,32 +409,18 @@ func MapDatabaseError(err error) error {
 		case "23505":
 			return ErrResourceAlreadyExists("Record")
 		case "23503":
-			dbErr := ErrDatabaseForeignKey
-			dbErr.DebugInfo = fmt.Sprintf("Foreign key violation: %s", pgErr.Detail)
-			return dbErr
+			return ErrDatabaseForeignKey.WithDebugInfo("Foreign key violation: " + pgErr.Detail)
 		case "42P01":
-			dbErr := ErrDatabaseQuery
-			dbErr.Message = "Database schema error"
-			dbErr.DebugInfo = fmt.Sprintf("Table does not exist: %s", pgErr.Detail)
-			return dbErr
+			return ErrDatabaseQuery.WithMessage("Database schema error").WithDebugInfo("Table does not exist: " + pgErr.Detail)
 		case "42703":
-			dbErr := ErrDatabaseQuery
-			dbErr.Message = "Database schema error"
-			dbErr.DebugInfo = fmt.Sprintf("Column does not exist: %s", pgErr.Detail)
-			return dbErr
+			return ErrDatabaseQuery.WithMessage("Database schema error").WithDebugInfo("Column does not exist: " + pgErr.Detail)
 		case "53300":
-			dbErr := ErrDatabaseConnection
-			dbErr.Message = "Database connection limit reached"
-			dbErr.DebugInfo = pgErr.Detail
-			return dbErr
+			return ErrDatabaseConnection.WithMessage("Database connection limit reached").WithDebugInfo(pgErr.Detail)
 		}
 	}
 
 	slog.Info("Unhandled database error", "error", err)
-
-	dbErr := ErrDatabaseQuery
-	dbErr.DebugInfo = err.Error()
-	return dbErr
+	return ErrDatabaseQuery.WithDebugInfo(err.Error())
 }
 
 // --- Error wrapping ---
@@ -470,37 +451,23 @@ func WrapError(err error, detail string) APIError {
 	switch e := err.(type) {
 	case APIError:
 		apiErr = e
-		if detail != "" {
-			if apiErr.Detail != "" {
-				apiErr.Detail = fmt.Sprintf("%s: %s", detail, apiErr.Detail)
-			} else {
-				apiErr.Detail = detail
-			}
-		}
 	case *APIError:
 		apiErr = *e
-		if detail != "" {
-			if apiErr.Detail != "" {
-				apiErr.Detail = fmt.Sprintf("%s: %s", detail, apiErr.Detail)
-			} else {
-				apiErr.Detail = detail
-			}
-		}
 	default:
 		apiErr = ErrInternalUnexpected
 		apiErr.Detail = detail
 		apiErr.DebugInfo = err.Error()
+		return apiErr
 	}
 
+	if detail != "" {
+		if apiErr.Detail != "" {
+			apiErr.Detail = fmt.Sprintf("%s: %s", detail, apiErr.Detail)
+		} else {
+			apiErr.Detail = detail
+		}
+	}
 	return apiErr
-}
-
-// IsErrorCode checks if an error is an APIError with the specified code.
-func IsErrorCode(err error, code string) bool {
-	if apiErr, ok := err.(APIError); ok {
-		return apiErr.Code == code
-	}
-	return false
 }
 
 // --- Error catalog (for documentation) ---
