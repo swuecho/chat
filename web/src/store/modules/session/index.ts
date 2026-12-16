@@ -10,6 +10,7 @@ import {
   updateChatSessionTopic,
 } from '@/api/generated_client'
 import { getDefaultSystemPrompt } from '@/constants/chat'
+import { fetchWorkspaces } from '@/hooks/useWorkspaces'
 
 async function persistChatSession(sessionUuid: string, session: Chat.Session) {
   if (sessionUuid !== session.uuid)
@@ -152,10 +153,8 @@ export const useSessionStore = defineStore('session-store', {
     async syncAllWorkspaceSessions() {
       try {
         this.isLoading = true
-        const workspaceStore = useWorkspaceStore()
-
         // Sync sessions for all workspaces
-        for (const workspace of workspaceStore.workspaces) {
+        for (const workspace of await fetchWorkspaces()) {
           const sessions = await listWorkspaceSessions({ path: { uuid: workspace.uuid } })
 
           // Map topic to title for frontend compatibility
@@ -453,7 +452,8 @@ export const useSessionStore = defineStore('session-store', {
         else {
           // If session doesn't have a workspace, try to assign it to the default workspace
           const workspaceStore = useWorkspaceStore()
-          const defaultWorkspace = workspaceStore.workspaces.find(w => w.isDefault) || workspaceStore.workspaces[0]
+          const workspaces = await fetchWorkspaces()
+          const defaultWorkspace = workspaces.find(w => w.isDefault) || workspaces[0]
 
           if (defaultWorkspace) {
             console.log('Session without workspace, navigating to default workspace:', defaultWorkspace.uuid)

@@ -18,7 +18,7 @@ watch(workspaceUuid, (newWorkspaceUuid, oldWorkspaceUuid) => {
   // Only update if workspace actually changed and not during initial navigation
   if (newWorkspaceUuid
     && newWorkspaceUuid !== oldWorkspaceUuid
-    && newWorkspaceUuid !== workspaceStore.activeWorkspace?.uuid
+    && newWorkspaceUuid !== workspaceStore.activeWorkspaceUuid
     && !sessionStore.isSwitchingSession) {
     console.log('Setting active workspace from URL:', newWorkspaceUuid)
     workspaceStore.setActiveWorkspace(newWorkspaceUuid)
@@ -27,7 +27,7 @@ watch(workspaceUuid, (newWorkspaceUuid, oldWorkspaceUuid) => {
 
 // Handle initial workspace setting on mount
 onMounted(() => {
-  if (workspaceUuid.value && workspaceUuid.value !== workspaceStore.activeWorkspace?.uuid)
+  if (workspaceUuid.value && workspaceUuid.value !== workspaceStore.activeWorkspaceUuid)
     workspaceStore.setActiveWorkspace(workspaceUuid.value)
 })
 </script>
