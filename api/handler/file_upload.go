@@ -29,6 +29,7 @@ func NewChatFileHandler(service *svc.ChatFileService) *ChatFileHandler {
 }
 
 func (h *ChatFileHandler) Register(router *mux.Router, registry *apicontract.Registry) {
+	// Uploads are multipart/form-data, which RegisterJSON cannot decode.
 	router.HandleFunc("/upload", endpoint(h.ReceiveFile)).Methods(http.MethodPost)
 	apicontract.DocumentJSON[uploadFileContractRequest, fileUploadHTTPResponse](registry, apicontract.Operation{
 		Method: http.MethodPost, Path: "/upload", OperationID: "uploadChatFile", Summary: "Upload a chat file",
@@ -39,11 +40,12 @@ func (h *ChatFileHandler) Register(router *mux.Router, registry *apicontract.Reg
 		Summary: "List files for a chat session", Tags: []string{"Files"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(),
 		Parameters: []apicontract.Parameter{apicontract.UUIDPathParameter("uuid")},
 	}, h.chatFilesBySessionUUID)
+	// Downloads write raw file bytes, so they keep a plain handler and a
+	// documentation-only contract.
 	router.HandleFunc("/download/{id}", endpoint(h.DownloadFile)).Methods(http.MethodGet)
-	router.HandleFunc("/download/{id}", endpoint(h.DeleteFile)).Methods(http.MethodDelete)
 	idParameter := []apicontract.Parameter{apicontract.PositiveIntegerPathParameter("id")}
 	apicontract.DocumentJSON[apicontract.NoBody, apicontract.BinaryBody](registry, apicontract.Operation{Method: http.MethodGet, Path: "/download/{id}", OperationID: "downloadChatFile", Summary: "Download a chat file", Tags: []string{"Files"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(), Parameters: idParameter, ResponseContentType: "application/octet-stream"})
-	apicontract.DocumentJSON[apicontract.NoBody, apicontract.NoBody](registry, apicontract.Operation{Method: http.MethodDelete, Path: "/download/{id}", OperationID: "deleteChatFile", Summary: "Delete a chat file", Tags: []string{"Files"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(), Parameters: idParameter})
+	apicontract.RegisterJSON(router, registry, apicontract.Operation{Method: http.MethodDelete, Path: "/download/{id}", OperationID: "deleteChatFile", Summary: "Delete a chat file", Tags: []string{"Files"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(), Parameters: idParameter}, h.DeleteFile)
 }
 
 const maxUploadSize = 32 << 20 // 32MB
@@ -114,30 +116,30 @@ func (h *ChatFileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) e
 	return nil
 }
 
-func (h *ChatFileHandler) DeleteFile(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatFileHandler) DeleteFile(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
 	fileID, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 
 	// Verify file ownership before deletion
 	file, err := h.service.GetChatFile(r.Context(), fileID)
 	if err != nil {
-		return dto.WrapError(err, "failed to get chat file")
+		return apicontract.NoBody{}, dto.WrapError(err, "failed to get chat file")
 	}
 
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	if file.UserID != userID {
-		return dto.ErrAuthAccessDenied.WithMessage("You do not own this file")
+		return apicontract.NoBody{}, dto.ErrAuthAccessDenied.WithMessage("You do not own this file")
 	}
 
 	if err := h.service.DeleteChatFile(r.Context(), fileID); err != nil {
-		return dto.WrapError(err, "failed to delete chat file")
+		return apicontract.NoBody{}, dto.WrapError(err, "failed to delete chat file")
 	}
-	return respondStatus(w, http.StatusOK)
+	return apicontract.NoBody{}, nil
 }
 
 func (h *ChatFileHandler) chatFilesBySessionUUID(r *http.Request, _ apicontract.NoBody) ([]fileMetaHTTPResponse, error) {

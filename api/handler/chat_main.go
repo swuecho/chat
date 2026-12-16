@@ -50,12 +50,18 @@ func NewChatHandler(service *svc.ChatService, sessionSvc *svc.ChatSessionService
 
 // Register registers chat routes on the given router.
 func (h *ChatHandler) Register(router *mux.Router, registry *apicontract.Registry) {
+	// SSE endpoints stay on streamEndpoint: once the stream is committed,
+	// failures are sent as events rather than JSON errors.
 	router.HandleFunc("/chat_stream", streamEndpoint(h.ChatCompletionHandler)).Methods(http.MethodPost)
 	apicontract.DocumentJSON[ChatRequest, provider.AnswerEvent](registry, apicontract.Operation{
 		Method: http.MethodPost, Path: "/chat_stream", OperationID: "streamChat", Summary: "Stream a chat completion",
 		Tags: []string{"Chat"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(), ResponseContentType: "text/event-stream",
 	})
 	router.HandleFunc("/chatbot", streamEndpoint(h.ChatBotCompletionHandler)).Methods(http.MethodPost)
+	apicontract.DocumentJSON[BotRequest, provider.AnswerEvent](registry, apicontract.Operation{
+		Method: http.MethodPost, Path: "/chatbot", OperationID: "streamChatBot", Summary: "Stream a chat bot answer",
+		Tags: []string{"Chat"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(), ResponseContentType: "text/event-stream",
+	})
 	apicontract.RegisterJSON(router, registry, apicontract.Operation{
 		Method: http.MethodGet, Path: "/chat_instructions", OperationID: "getChatInstructions",
 		Summary: "Get chat artifact instructions", Tags: []string{"Chat"}, SuccessStatus: http.StatusOK, Security: apicontract.BearerAuth(),

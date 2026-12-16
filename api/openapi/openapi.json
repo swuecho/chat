@@ -3296,6 +3296,52 @@
         ]
       }
     },
+    "/api/chatbot": {
+      "post": {
+        "operationId": "streamChatBot",
+        "summary": "Stream a chat bot answer",
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerEvent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/download/{id}": {
       "delete": {
         "operationId": "deleteChatFile",
@@ -6147,6 +6193,27 @@
         "required": [
           "type",
           "persisted"
+        ]
+      },
+      "BotRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "snapshot_uuid": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "snapshot_uuid",
+          "stream"
         ]
       },
       "ChatInstructionResponse": {
