@@ -30,7 +30,7 @@ Manages the main conversation flow and user interactions.
 - Type-safe message structures
 
 **Key Functions:**
-- `onConversationStream()` - Main conversation handler
+- `startStream()` - Main conversation handler
 - `validateConversationInput()` - Input validation with user feedback
 - `addUserMessage()` - Adds user messages to chat
 - `initializeChatResponse()` - Sets up response placeholders
@@ -112,17 +112,8 @@ Input validation system with reusable rules.
 #### `usePerformanceOptimizations.ts`
 Performance optimization utilities.
 
-**Features:**
-- Debouncing for high-frequency inputs
-- Memoization for expensive computations
-- Virtual scrolling for large lists
-- Throttling for event handlers
-
 **Key Functions:**
 - `useDebounce()` - Debounces reactive values
-- `useMemoized()` - Memoizes expensive computations
-- `useVirtualList()` - Virtual scrolling implementation
-- `useThrottle()` - Throttles function calls
 
 ## Usage Examples
 
@@ -141,7 +132,7 @@ export default {
 
     const handleSubmit = async (message: string) => {
       try {
-        await conversationFlow.onConversationStream(message, dataSources.value)
+        await conversationFlow.startStream(message, dataSources.value, uuidv7())
       }
       catch (error) {
         showErrorNotification('Failed to send message')
@@ -176,15 +167,10 @@ const messageField = useField('', [
 ### Performance Optimization Example
 
 ```typescript
-import { useDebounce, useMemoized } from './composables/usePerformanceOptimizations'
+import { useDebounce } from './composables/usePerformanceOptimizations'
 
 const searchTerm = ref('')
 const debouncedSearch = useDebounce(searchTerm, 300)
-
-const expensiveComputation = useMemoized(
-  data => computeHeavyCalculation(data),
-  () => someReactiveData.value
-)
 ```
 
 ## Benefits of This Refactoring
@@ -202,7 +188,7 @@ Individual composables can be tested in isolation, improving test coverage and r
 Comprehensive TypeScript interfaces and types provide better development experience and catch errors at compile time.
 
 ### 5. **Performance**
-Optimizations like debouncing, memoization, and proper error handling improve the overall user experience.
+Optimizations like debouncing and proper error handling improve the overall user experience.
 
 ### 6. **Error Handling**
 Centralized error management provides consistent error handling across the application.
