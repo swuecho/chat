@@ -172,16 +172,6 @@ func (s *AuthUserService) UpdateAuthUserRateLimitByEmail(ctx context.Context, em
 	return s.q.UpdateAuthUserRateLimitByEmail(ctx, sqlc_queries.UpdateAuthUserRateLimitByEmailParams{Email: email, RateLimit: rateLimit})
 }
 
-// GetRateLimit wraps the raw query for handler use.
-func (s *AuthUserService) GetRateLimit(ctx context.Context, user_id int32) (int32, error) {
-	rate, err := s.q.GetRateLimit(ctx, user_id)
-	if err != nil {
-		return -1, errors.New("failed to get rate limit")
-
-	}
-	return rate, nil
-}
-
 // UserAnalysisData represents the complete user analysis response
 type UserAnalysisData struct {
 	UserInfo       UserAnalysisInfo `json:"userInfo"`

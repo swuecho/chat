@@ -119,18 +119,6 @@ func (h *AuthUserHandler) RegisterPublicRoutes(router *mux.Router, registry *api
 
 // --- CRUD handlers ---
 
-func (h *AuthUserHandler) CreateUser(w http.ResponseWriter, r *http.Request) error {
-	var request createAuthUserRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
-	user, err := h.service.CreateAuthUser(r.Context(), request.input())
-	if err != nil {
-		return dto.WrapError(err, "Failed to create user")
-	}
-	return respondJSON(w, http.StatusCreated, authUserResponse(user))
-}
-
 func (h *AuthUserHandler) GetUserByID(w http.ResponseWriter, r *http.Request) error {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
@@ -155,18 +143,6 @@ func (h *AuthUserHandler) UpdateSelf(w http.ResponseWriter, r *http.Request) err
 	user, err := h.service.UpdateAuthUser(r.Context(), request.selfInput(userID))
 	if err != nil {
 		return dto.ErrInternalUnexpected.WithMessage("Failed to update user").WithDebugInfo(err.Error())
-	}
-	return respondJSON(w, http.StatusOK, updatedUserResponse(user.FirstName, user.LastName, user.Email))
-}
-
-func (h *AuthUserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) error {
-	var request updateAuthUserRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
-	user, err := h.service.UpdateAuthUserByEmail(r.Context(), request.emailInput())
-	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update user")
 	}
 	return respondJSON(w, http.StatusOK, updatedUserResponse(user.FirstName, user.LastName, user.Email))
 }

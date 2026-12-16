@@ -72,12 +72,3 @@ func (s *ChatModelPrivilegeService) Update(ctx context.Context, id, rateLimit, u
 func (s *ChatModelPrivilegeService) Delete(ctx context.Context, id int32) error {
 	return s.q.DeleteUserChatModelPrivilege(ctx, id)
 }
-
-func (s *ChatModelPrivilegeService) ListByUserID(ctx context.Context, userID int32) ([]UserChatModelPrivilege, error) {
-	rows, err := s.q.ListUserChatModelPrivilegesByUserID(ctx, userID)
-	result := make([]UserChatModelPrivilege, len(rows))
-	for i, row := range rows {
-		result[i] = UserChatModelPrivilege(row)
-	}
-	return result, err
-}

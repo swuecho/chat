@@ -100,10 +100,6 @@ type DeleteSessionMessagesCommand struct {
 	SessionUUID string
 	UserID      int32
 }
-type SessionMessagesPageQuery struct {
-	SessionUUID string
-	Page        PageWindow
-}
 type LatestSessionMessagesQuery struct {
 	SessionUUID string
 	Limit       int32
@@ -218,20 +214,6 @@ func (s *ChatMessageService) UpdateSuggestedQuestions(ctx context.Context, uuid 
 		UserID:             userID,
 	})
 	return chatMessageFromRecord(message), err
-}
-
-// GetChatMessagesBySessionUUID returns a chat message by session uuid.
-func (s *ChatMessageService) GetChatMessagesBySessionUUID(ctx context.Context, query SessionMessagesPageQuery) ([]ChatMessage, error) {
-	param := sqlc_queries.GetChatMessagesBySessionUUIDParams{
-		Uuid:   query.SessionUUID,
-		Offset: query.Page.Offset,
-		Limit:  query.Page.Limit,
-	}
-	message, err := s.q.GetChatMessagesBySessionUUID(ctx, param)
-	if err != nil {
-		return []ChatMessage{}, eris.Wrap(err, "failed to retrieve message ")
-	}
-	return chatMessagesFromRecords(message), nil
 }
 
 // DeleteChatMessagesBySessionUUID soft-deletes the unpinned messages in a session.

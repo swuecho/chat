@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/swuecho/chat_backend/apicontract"
@@ -203,40 +202,6 @@ func (h *ChatMessageHandler) DeleteChatMessageByUUID(r *http.Request, _ apicontr
 		return apicontract.NoBody{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to delete chat message")
 	}
 	return apicontract.NoBody{}, nil
-}
-
-func (h *ChatMessageHandler) GetChatMessagesBySessionUUID(w http.ResponseWriter, r *http.Request) error {
-	uuidStr := mux.Vars(r)["uuid"]
-	page, err := httpx.ParsePage(r)
-	if err != nil {
-		return err
-	}
-
-	messages, err := h.service.GetChatMessagesBySessionUUID(r.Context(), svc.SessionMessagesPageQuery{SessionUUID: uuidStr, Page: svc.PageWindow{Limit: page.Limit, Offset: page.Offset}})
-	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat messages")
-	}
-
-	simpleMsgs := make([]dto.SimpleChatMessage, len(messages))
-	for i, message := range messages {
-		var artifacts []dto.Artifact
-		if message.Artifacts != nil {
-			err := json.Unmarshal(message.Artifacts, &artifacts)
-			if err != nil {
-				artifacts = []dto.Artifact{}
-			}
-		}
-
-		simpleMsgs[i] = dto.SimpleChatMessage{
-			DateTime:  message.UpdatedAt.Format(time.RFC3339),
-			Text:      message.Content,
-			Inversion: message.Role != "user",
-			Error:     false,
-			Loading:   false,
-			Artifacts: artifacts,
-		}
-	}
-	return respondJSON(w, http.StatusOK, simpleMsgs)
 }
 
 func (h *ChatMessageHandler) GetChatHistoryBySessionUUID(r *http.Request, _ apicontract.NoBody) ([]historyMessageHTTPResponse, error) {
