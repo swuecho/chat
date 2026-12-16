@@ -20,189 +20,164 @@ func NewChatSnapshotHandler(service *svc.ChatSnapshotService) *ChatSnapshotHandl
 }
 
 func (h *ChatSnapshotHandler) Register(router *mux.Router, registry *apicontract.Registry) {
-	router.HandleFunc("/uuid/chat_snapshot/all", endpoint(h.ChatSnapshotMetaByUserID)).Methods(http.MethodGet)
-	router.HandleFunc("/uuid/chat_snapshot/{uuid}", endpoint(h.GetChatSnapshot)).Methods(http.MethodGet)
-	router.HandleFunc("/uuid/chat_snapshot/{uuid}", endpoint(h.CreateChatSnapshot)).Methods(http.MethodPost)
-	router.HandleFunc("/uuid/chat_snapshot/{uuid}", endpoint(h.UpdateChatSnapshotMetaByUUID)).Methods(http.MethodPut)
-	router.HandleFunc("/uuid/chat_snapshot/{uuid}", endpoint(h.DeleteChatSnapshot)).Methods(http.MethodDelete)
-	router.HandleFunc("/uuid/chat_snapshot_search", endpoint(h.ChatSnapshotSearch)).Methods(http.MethodGet)
-	router.HandleFunc("/uuid/chat_bot/{uuid}", endpoint(h.CreateChatBot)).Methods(http.MethodPost)
-	router.HandleFunc("/uuid/chat_bot/{uuid}/model", endpoint(h.UpdateChatBotModel)).Methods(http.MethodPut)
-	router.HandleFunc("/uuid/chat_bot/{uuid}/settings", endpoint(h.UpdateChatBotSettings)).Methods(http.MethodPut)
-
-	secured := func(op apicontract.Operation) apicontract.Operation {
-		op.Tags = []string{"Snapshots"}
-		op.Security = apicontract.BearerAuth()
-		return op
+	op := func(method, path, operationID, summary string, status int, parameters ...apicontract.Parameter) apicontract.Operation {
+		return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
+			Tags: []string{"Snapshots"}, SuccessStatus: status, Security: apicontract.BearerAuth(), Parameters: parameters}
 	}
-	uuidParameter := []apicontract.Parameter{apicontract.UUIDPathParameter("uuid")}
+	uuid := apicontract.UUIDPathParameter("uuid")
 	maxPageSize := validation.MaxPageSize
-	apicontract.DocumentJSON[apicontract.NoBody, snapshotListHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/uuid/chat_snapshot/all", OperationID: "listChatSnapshots", Summary: "List chat snapshots", SuccessStatus: http.StatusOK, Parameters: []apicontract.Parameter{
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/uuid/chat_snapshot/all", "listChatSnapshots", "List chat snapshots", http.StatusOK,
 		apicontract.StringQueryParameter("type", "snapshot", "chatbot"),
-		apicontract.IntegerQueryParameter("limit", 1, &maxPageSize), apicontract.IntegerQueryParameter("offset", 0, nil),
-	}}))
-	apicontract.DocumentJSON[apicontract.NoBody, snapshotHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/uuid/chat_snapshot/{uuid}", OperationID: "getChatSnapshot", Summary: "Get a chat snapshot", SuccessStatus: http.StatusOK, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[apicontract.NoBody, uuidHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodPost, Path: "/uuid/chat_snapshot/{uuid}", OperationID: "createChatSnapshot", Summary: "Create a chat snapshot", SuccessStatus: http.StatusCreated, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[updateSnapshotMetadataRequest, snapshotHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodPut, Path: "/uuid/chat_snapshot/{uuid}", OperationID: "updateChatSnapshot", Summary: "Update chat snapshot metadata", SuccessStatus: http.StatusOK, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[apicontract.NoBody, apicontract.NoBody](registry, secured(apicontract.Operation{Method: http.MethodDelete, Path: "/uuid/chat_snapshot/{uuid}", OperationID: "deleteChatSnapshot", Summary: "Delete a chat snapshot", SuccessStatus: http.StatusOK, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[apicontract.NoBody, []snapshotSearchHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodGet, Path: "/uuid/chat_snapshot_search", OperationID: "searchChatSnapshots", Summary: "Search chat snapshots", SuccessStatus: http.StatusOK, Parameters: []apicontract.Parameter{apicontract.StringQueryParameter("search")}}))
-	apicontract.DocumentJSON[apicontract.NoBody, uuidHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodPost, Path: "/uuid/chat_bot/{uuid}", OperationID: "createChatBot", Summary: "Create a chat bot", SuccessStatus: http.StatusCreated, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[updateBotModelRequest, snapshotHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodPut, Path: "/uuid/chat_bot/{uuid}/model", OperationID: "updateChatBotModel", Summary: "Update a chat bot model", SuccessStatus: http.StatusOK, Parameters: uuidParameter}))
-	apicontract.DocumentJSON[updateBotSettingsRequest, snapshotHTTPResponse](registry, secured(apicontract.Operation{Method: http.MethodPut, Path: "/uuid/chat_bot/{uuid}/settings", OperationID: "updateChatBotSettings", Summary: "Update chat bot settings", SuccessStatus: http.StatusOK, Parameters: uuidParameter}))
+		apicontract.IntegerQueryParameter("limit", 1, &maxPageSize), apicontract.IntegerQueryParameter("offset", 0, nil)), h.ChatSnapshotMetaByUserID)
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/uuid/chat_snapshot/{uuid}", "getChatSnapshot", "Get a chat snapshot", http.StatusOK, uuid), h.GetChatSnapshot)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/uuid/chat_snapshot/{uuid}", "createChatSnapshot", "Create a chat snapshot", http.StatusCreated, uuid), h.CreateChatSnapshot)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPut, "/uuid/chat_snapshot/{uuid}", "updateChatSnapshot", "Update chat snapshot metadata", http.StatusOK, uuid), h.UpdateChatSnapshotMetaByUUID)
+	apicontract.RegisterJSON(router, registry, op(http.MethodDelete, "/uuid/chat_snapshot/{uuid}", "deleteChatSnapshot", "Delete a chat snapshot", http.StatusOK, uuid), h.DeleteChatSnapshot)
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/uuid/chat_snapshot_search", "searchChatSnapshots", "Search chat snapshots", http.StatusOK,
+		apicontract.StringQueryParameter("search")), h.ChatSnapshotSearch)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/uuid/chat_bot/{uuid}", "createChatBot", "Create a chat bot", http.StatusCreated, uuid), h.CreateChatBot)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPut, "/uuid/chat_bot/{uuid}/model", "updateChatBotModel", "Update a chat bot model", http.StatusOK, uuid), h.UpdateChatBotModel)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPut, "/uuid/chat_bot/{uuid}/settings", "updateChatBotSettings", "Update chat bot settings", http.StatusOK, uuid), h.UpdateChatBotSettings)
 }
 
-func (h *ChatSnapshotHandler) CreateChatSnapshot(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) CreateChatSnapshot(r *http.Request, _ apicontract.NoBody) (uuidHTTPResponse, error) {
 	chatSessionUuid := mux.Vars(r)["uuid"]
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return uuidHTTPResponse{}, err
 	}
 	uuid, err := h.Service.CreateChatSnapshot(r.Context(), chatSessionUuid, userID)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to create chat snapshot")
+		return uuidHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to create chat snapshot")
 	}
-	return respondJSON(w, http.StatusCreated, uuidHTTPResponse{UUID: uuid})
+	return uuidHTTPResponse{UUID: uuid}, nil
 }
 
-func (h *ChatSnapshotHandler) CreateChatBot(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) CreateChatBot(r *http.Request, _ apicontract.NoBody) (uuidHTTPResponse, error) {
 	chatSessionUuid := mux.Vars(r)["uuid"]
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return uuidHTTPResponse{}, err
 	}
 	uuid, err := h.Service.CreateChatBot(r.Context(), chatSessionUuid, userID)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to create chat bot").WithDebugInfo(err.Error())
+		return uuidHTTPResponse{}, dto.ErrInternalUnexpected.WithDetail("Failed to create chat bot").WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusCreated, uuidHTTPResponse{UUID: uuid})
+	return uuidHTTPResponse{UUID: uuid}, nil
 }
 
-func (h *ChatSnapshotHandler) UpdateChatBotSettings(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) UpdateChatBotSettings(r *http.Request, input updateBotSettingsRequest) (snapshotHTTPResponse, error) {
 	uuid := mux.Vars(r)["uuid"]
-	var input updateBotSettingsRequest
-	if err := DecodeJSON(r, &input); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to parse request body").WithDebugInfo(err.Error())
-	}
-
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return snapshotHTTPResponse{}, err
 	}
 
 	snapshot, err := h.Service.UpdateChatBotSettings(r.Context(), svc.UpdateChatBotSettingsCommand{UUID: uuid, UserID: userID, Title: input.Title, Summary: input.Summary, Model: input.Model})
 	if err != nil {
-		return dto.ErrResourceNotFound("Bot or enabled model").WithDebugInfo(err.Error())
+		return snapshotHTTPResponse{}, dto.ErrResourceNotFound("Bot or enabled model").WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusOK, snapshotResponse(snapshot))
+	return snapshotResponse(snapshot), nil
 }
 
-func (h *ChatSnapshotHandler) UpdateChatBotModel(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) UpdateChatBotModel(r *http.Request, input updateBotModelRequest) (snapshotHTTPResponse, error) {
 	uuid := mux.Vars(r)["uuid"]
-	var input updateBotModelRequest
-	if err := DecodeJSON(r, &input); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to parse request body").WithDebugInfo(err.Error())
-	}
-
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return snapshotHTTPResponse{}, err
 	}
 
 	snapshot, err := h.Service.UpdateChatBotModel(r.Context(), svc.UpdateChatBotModelCommand{UUID: uuid, UserID: userID, Model: input.Model})
 	if err != nil {
-		return dto.ErrResourceNotFound("Bot or enabled model").WithDebugInfo(err.Error())
+		return snapshotHTTPResponse{}, dto.ErrResourceNotFound("Bot or enabled model").WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusOK, snapshotResponse(snapshot))
+	return snapshotResponse(snapshot), nil
 }
 
-func (h *ChatSnapshotHandler) GetChatSnapshot(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) GetChatSnapshot(r *http.Request, _ apicontract.NoBody) (snapshotHTTPResponse, error) {
 	uuidStr := mux.Vars(r)["uuid"]
 	snapshot, err := h.Service.ChatSnapshotByUUID(r.Context(), uuidStr)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat snapshot")
+		return snapshotHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat snapshot")
 	}
-	return respondJSON(w, http.StatusOK, snapshotResponse(snapshot))
+	return snapshotResponse(snapshot), nil
 }
 
-func (h *ChatSnapshotHandler) ChatSnapshotMetaByUserID(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) ChatSnapshotMetaByUserID(r *http.Request, _ apicontract.NoBody) (snapshotListHTTPResponse, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return snapshotListHTTPResponse{}, err
 	}
 	typ := r.URL.Query().Get("type")
 	page, err := httpx.ParsePage(r)
 	if err != nil {
-		return err
+		return snapshotListHTTPResponse{}, err
 	}
 
 	chatSnapshots, err := h.Service.ChatSnapshotMetaByUserID(r.Context(), svc.SnapshotPageQuery{UserID: userID, Type: typ, Page: svc.PageWindow{Limit: page.Limit, Offset: page.Offset}})
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to retrieve chat snapshots").WithDebugInfo(err.Error())
+		return snapshotListHTTPResponse{}, dto.ErrInternalUnexpected.WithDetail("Failed to retrieve chat snapshots").WithDebugInfo(err.Error())
 	}
 
 	totalCount, err := h.Service.ChatSnapshotCountByUserIDAndType(r.Context(), userID, typ)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to retrieve snapshot count").WithDebugInfo(err.Error())
+		return snapshotListHTTPResponse{}, dto.ErrInternalUnexpected.WithDetail("Failed to retrieve snapshot count").WithDebugInfo(err.Error())
 	}
 	data := make([]snapshotSummaryHTTPResponse, 0, len(chatSnapshots))
 	for _, snapshot := range chatSnapshots {
 		data = append(data, snapshotSummaryResponse(snapshot))
 	}
-	return respondJSON(w, http.StatusOK, pageResponse(data, totalCount, page))
+	return snapshotListHTTPResponse{Items: data, Total: totalCount, Limit: page.Limit, Offset: page.Offset}, nil
 }
 
-func (h *ChatSnapshotHandler) UpdateChatSnapshotMetaByUUID(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) UpdateChatSnapshotMetaByUUID(r *http.Request, input updateSnapshotMetadataRequest) (snapshotHTTPResponse, error) {
 	uuid := mux.Vars(r)["uuid"]
-	var input updateSnapshotMetadataRequest
-	if err := DecodeJSON(r, &input); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to parse request body").WithDebugInfo(err.Error())
-	}
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return snapshotHTTPResponse{}, err
 	}
 
 	if err := h.Service.UpdateChatSnapshotMetadata(r.Context(), svc.UpdateSnapshotMetadataCommand{UUID: uuid, Title: input.Title, Summary: input.Summary, UserID: userID}); err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to update chat snapshot metadata").WithDebugInfo(err.Error())
+		return snapshotHTTPResponse{}, dto.ErrInternalUnexpected.WithDetail("Failed to update chat snapshot metadata").WithDebugInfo(err.Error())
 	}
 
 	snapshot, err := h.Service.ChatSnapshotByUUID(r.Context(), uuid)
 	if err != nil {
-		return dto.ErrResourceNotFound("Chat snapshot").WithDebugInfo(err.Error())
+		return snapshotHTTPResponse{}, dto.ErrResourceNotFound("Chat snapshot").WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusOK, snapshotResponse(snapshot))
+	return snapshotResponse(snapshot), nil
 }
 
-func (h *ChatSnapshotHandler) DeleteChatSnapshot(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) DeleteChatSnapshot(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
 	uuid := mux.Vars(r)["uuid"]
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	if err := h.Service.DeleteChatSnapshot(r.Context(), uuid, userID); err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to delete chat snapshot").WithDebugInfo(err.Error())
+		return apicontract.NoBody{}, dto.ErrInternalUnexpected.WithDetail("Failed to delete chat snapshot").WithDebugInfo(err.Error())
 	}
-	return respondStatus(w, http.StatusOK)
+	return apicontract.NoBody{}, nil
 }
 
-func (h *ChatSnapshotHandler) ChatSnapshotSearch(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatSnapshotHandler) ChatSnapshotSearch(r *http.Request, _ apicontract.NoBody) ([]snapshotSearchHTTPResponse, error) {
 	search := r.URL.Query().Get("search")
 	if search == "" {
-		return respondJSON(w, http.StatusOK, []snapshotSearchHTTPResponse{})
+		return []snapshotSearchHTTPResponse{}, nil
 	}
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	chatSnapshots, err := h.Service.ChatSnapshotSearch(r.Context(), userID, search)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDetail("Failed to search chat snapshots").WithDebugInfo(err.Error())
+		return nil, dto.ErrInternalUnexpected.WithDetail("Failed to search chat snapshots").WithDebugInfo(err.Error())
 	}
 
 	response := make([]snapshotSearchHTTPResponse, 0, len(chatSnapshots))
 	for _, snapshot := range chatSnapshots {
 		response = append(response, snapshotSearchResponse(snapshot))
 	}
-	return respondJSON(w, http.StatusOK, response)
+	return response, nil
 }
