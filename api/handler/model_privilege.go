@@ -20,37 +20,28 @@ func NewUserChatModelPrivilegeHandler(service *svc.ChatModelPrivilegeService) *U
 }
 
 func (h *UserChatModelPrivilegeHandler) Register(r *mux.Router, registry *apicontract.Registry) {
-	r.HandleFunc("/admin/user_chat_model_privilege", endpoint(h.ListUserChatModelPrivileges)).Methods(http.MethodGet)
-	r.HandleFunc("/admin/user_chat_model_privilege", endpoint(h.CreateUserChatModelPrivilege)).Methods(http.MethodPost)
-	r.HandleFunc("/admin/user_chat_model_privilege/{id}", endpoint(h.DeleteUserChatModelPrivilege)).Methods(http.MethodDelete)
-	r.HandleFunc("/admin/user_chat_model_privilege/{id}", endpoint(h.UpdateUserChatModelPrivilege)).Methods(http.MethodPut)
-	security := apicontract.BearerAuth()
-	base := apicontract.Operation{Path: "/admin/user_chat_model_privilege", Tags: []string{"Admin model privileges"}, Security: security}
-	base.Method, base.OperationID, base.Summary, base.SuccessStatus = http.MethodGet, "listUserChatModelPrivileges", "List user model privileges", http.StatusOK
-	apicontract.DocumentJSON[apicontract.NoBody, []svc.ChatModelPrivilege](registry, base)
-	base.Method, base.OperationID, base.Summary = http.MethodPost, "createUserChatModelPrivilege", "Create a user model privilege"
-	apicontract.DocumentJSON[chatModelPrivilegeRequest, svc.ChatModelPrivilege](registry, base)
-	withID := []apicontract.Parameter{apicontract.PositiveIntegerPathParameter("id")}
-	apicontract.DocumentJSON[chatModelPrivilegeRequest, svc.ChatModelPrivilege](registry, apicontract.Operation{Method: http.MethodPut, Path: "/admin/user_chat_model_privilege/{id}", OperationID: "updateUserChatModelPrivilege", Summary: "Update a user model privilege", Tags: base.Tags, SuccessStatus: http.StatusOK, Security: security, Parameters: withID})
-	apicontract.DocumentJSON[apicontract.NoBody, apicontract.NoBody](registry, apicontract.Operation{Method: http.MethodDelete, Path: "/admin/user_chat_model_privilege/{id}", OperationID: "deleteUserChatModelPrivilege", Summary: "Delete a user model privilege", Tags: base.Tags, SuccessStatus: http.StatusNoContent, Security: security, Parameters: withID})
+	op := func(method, path, operationID, summary string, status int, parameters ...apicontract.Parameter) apicontract.Operation {
+		return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
+			Tags: []string{"Admin model privileges"}, SuccessStatus: status, Security: apicontract.BearerAuth(), Parameters: parameters}
+	}
+	id := apicontract.PositiveIntegerPathParameter("id")
+	apicontract.RegisterJSON(r, registry, op(http.MethodGet, "/admin/user_chat_model_privilege", "listUserChatModelPrivileges", "List user model privileges", http.StatusOK), h.ListUserChatModelPrivileges)
+	apicontract.RegisterJSON(r, registry, op(http.MethodPost, "/admin/user_chat_model_privilege", "createUserChatModelPrivilege", "Create a user model privilege", http.StatusOK), h.CreateUserChatModelPrivilege)
+	apicontract.RegisterJSON(r, registry, op(http.MethodDelete, "/admin/user_chat_model_privilege/{id}", "deleteUserChatModelPrivilege", "Delete a user model privilege", http.StatusNoContent, id), h.DeleteUserChatModelPrivilege)
+	apicontract.RegisterJSON(r, registry, op(http.MethodPut, "/admin/user_chat_model_privilege/{id}", "updateUserChatModelPrivilege", "Update a user model privilege", http.StatusOK, id), h.UpdateUserChatModelPrivilege)
 }
 
-func (h *UserChatModelPrivilegeHandler) ListUserChatModelPrivileges(w http.ResponseWriter, r *http.Request) error {
+func (h *UserChatModelPrivilegeHandler) ListUserChatModelPrivileges(r *http.Request, _ apicontract.NoBody) ([]svc.ChatModelPrivilege, error) {
 	output, err := h.service.List(r.Context())
 	if err != nil {
-		return dto.WrapError(err, "failed to list user chat model privileges")
+		return nil, dto.WrapError(err, "failed to list user chat model privileges")
 	}
-	return respondJSON(w, http.StatusOK, output)
+	return output, nil
 }
 
-func (h *UserChatModelPrivilegeHandler) CreateUserChatModelPrivilege(w http.ResponseWriter, r *http.Request) error {
-	var request chatModelPrivilegeRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("failed to parse request body").WithDebugInfo(err.Error())
-	}
-
+func (h *UserChatModelPrivilegeHandler) CreateUserChatModelPrivilege(r *http.Request, request chatModelPrivilegeRequest) (svc.ChatModelPrivilege, error) {
 	if request.UserEmail == "" {
-		return dto.ErrValidationInvalidInput("user email is required")
+		return svc.ChatModelPrivilege{}, dto.ErrValidationInvalidInput("user email is required")
 	}
 
 	output, err := h.service.Create(r.Context(), svc.ChatModelPrivilege{
@@ -58,50 +49,45 @@ func (h *UserChatModelPrivilegeHandler) CreateUserChatModelPrivilege(w http.Resp
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return dto.ErrResourceNotFound("chat model privilege")
+			return svc.ChatModelPrivilege{}, dto.ErrResourceNotFound("chat model privilege")
 		}
-		return dto.WrapError(err, "failed to create user chat model privilege")
+		return svc.ChatModelPrivilege{}, dto.WrapError(err, "failed to create user chat model privilege")
 	}
-	return respondJSON(w, http.StatusOK, output)
+	return output, nil
 }
 
-func (h *UserChatModelPrivilegeHandler) UpdateUserChatModelPrivilege(w http.ResponseWriter, r *http.Request) error {
+func (h *UserChatModelPrivilegeHandler) UpdateUserChatModelPrivilege(r *http.Request, request chatModelPrivilegeRequest) (svc.ChatModelPrivilege, error) {
 	id, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
+		return svc.ChatModelPrivilege{}, err
 	}
 
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
-	}
-
-	var request chatModelPrivilegeRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("failed to parse request body").WithDebugInfo(err.Error())
+		return svc.ChatModelPrivilege{}, err
 	}
 
 	output, err := h.service.Update(r.Context(), id, request.RateLimit, userID, request.UserEmail, request.ChatModelName)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return dto.ErrResourceNotFound("chat model privilege")
+			return svc.ChatModelPrivilege{}, dto.ErrResourceNotFound("chat model privilege")
 		}
-		return dto.WrapError(err, "failed to update user chat model privilege")
+		return svc.ChatModelPrivilege{}, dto.WrapError(err, "failed to update user chat model privilege")
 	}
-	return respondJSON(w, http.StatusOK, output)
+	return output, nil
 }
 
-func (h *UserChatModelPrivilegeHandler) DeleteUserChatModelPrivilege(w http.ResponseWriter, r *http.Request) error {
+func (h *UserChatModelPrivilegeHandler) DeleteUserChatModelPrivilege(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
 	id, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 
 	if err := h.service.Delete(r.Context(), id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return dto.ErrResourceNotFound("chat model privilege")
+			return apicontract.NoBody{}, dto.ErrResourceNotFound("chat model privilege")
 		}
-		return dto.WrapError(err, "failed to delete user chat model privilege")
+		return apicontract.NoBody{}, dto.WrapError(err, "failed to delete user chat model privilege")
 	}
-	return noContent(w)
+	return apicontract.NoBody{}, nil
 }
