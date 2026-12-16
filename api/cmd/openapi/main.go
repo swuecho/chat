@@ -19,6 +19,9 @@ func main() {
 
 	registry := apiopenapi.NewRegistry()
 	router := mux.NewRouter()
+	// Mirror main.go: admin handlers are mounted on an /admin subrouter.
+	adminRouter := router.PathPrefix("/admin").Subrouter()
+	adminRegistry := registry.Prefixed("/admin")
 	// Registration records contracts only. Services are not invoked while the
 	// router is assembled, so generation has no database dependency.
 	handler.NewChatSessionHandler(nil).Register(router, registry)
@@ -37,8 +40,8 @@ func main() {
 	authHandler.Register(router, registry)
 	authHandler.RegisterPublicRoutes(router, registry)
 	handler.NewUserChatModelPrivilegeHandler(nil).Register(router, registry)
-	handler.NewAPIKeyHandler(nil).Register(router, registry)
-	handler.NewAdminHandler(nil, nil, 0).RegisterRoutes(router, registry)
+	handler.NewAPIKeyHandler(nil).Register(adminRouter, adminRegistry)
+	handler.NewAdminHandler(nil, nil, 0).RegisterRoutes(adminRouter, adminRegistry)
 	handler.RegisterTTSContract(registry)
 
 	document, err := registry.MarshalJSON()

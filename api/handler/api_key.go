@@ -19,99 +19,94 @@ func NewAPIKeyHandler(service *svc.APIKeyService) *APIKeyHandler {
 	return &APIKeyHandler{service: service}
 }
 
+// Register installs the API key routes on a router mounted at /admin.
+// registry must be the matching Prefixed("/admin") view.
 func (h *APIKeyHandler) Register(r *mux.Router, registry *apicontract.Registry) {
-	r.HandleFunc("/api-keys", endpoint(h.list)).Methods(http.MethodGet)
-	r.HandleFunc("/api-keys", endpoint(h.create)).Methods(http.MethodPost)
-	r.HandleFunc("/api-keys/{id}", endpoint(h.revoke)).Methods(http.MethodDelete)
-	r.HandleFunc("/api-keys/{id}/usage", endpoint(h.usage)).Methods(http.MethodGet)
-	r.HandleFunc("/api-keys/{id}/requests", endpoint(h.requests)).Methods(http.MethodGet)
-	r.HandleFunc("/api-keys/{id}/requests/{requestId}", endpoint(h.requestDetail)).Methods(http.MethodGet)
-	security := apicontract.BearerAuth()
-	tags := []string{"Admin API keys"}
-	apicontract.DocumentJSON[apicontract.NoBody, []svc.APIKeyView](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/api-keys", OperationID: "listAPIKeys", Summary: "List virtual API keys", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
-	apicontract.DocumentJSON[createAPIKeyRequest, svc.CreatedAPIKey](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/api-keys", OperationID: "createAPIKey", Summary: "Create a virtual API key", Tags: tags, SuccessStatus: http.StatusCreated, Security: security})
-	idParameter := []apicontract.Parameter{apicontract.PositiveIntegerPathParameter("id")}
-	apicontract.DocumentJSON[apicontract.NoBody, apicontract.NoBody](registry, apicontract.Operation{Method: http.MethodDelete, Path: "/admin/api-keys/{id}", OperationID: "revokeAPIKey", Summary: "Revoke a virtual API key", Tags: tags, SuccessStatus: http.StatusNoContent, Security: security, Parameters: idParameter})
-	apicontract.DocumentJSON[apicontract.NoBody, []svc.APIKeyUsage](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/api-keys/{id}/usage", OperationID: "getAPIKeyUsage", Summary: "Get virtual API key usage", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: idParameter})
-	apicontract.DocumentJSON[apicontract.NoBody, []gatewayRequestSummaryHTTPResponse](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/api-keys/{id}/requests", OperationID: "listAPIKeyRequests", Summary: "List gateway requests for an API key", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: idParameter})
-	apicontract.DocumentJSON[apicontract.NoBody, gatewayRequestDetailHTTPResponse](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/api-keys/{id}/requests/{requestId}", OperationID: "getAPIKeyRequest", Summary: "Get a gateway request", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: []apicontract.Parameter{apicontract.PositiveIntegerPathParameter("id"), apicontract.PositiveIntegerPathParameter("requestId")}})
+	op := func(method, path, operationID, summary string, status int, parameters ...apicontract.Parameter) apicontract.Operation {
+		return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
+			Tags: []string{"Admin API keys"}, SuccessStatus: status, Security: apicontract.BearerAuth(), Parameters: parameters}
+	}
+	id := apicontract.PositiveIntegerPathParameter("id")
+	apicontract.RegisterJSON(r, registry, op(http.MethodGet, "/api-keys", "listAPIKeys", "List virtual API keys", http.StatusOK), h.list)
+	apicontract.RegisterJSON(r, registry, op(http.MethodPost, "/api-keys", "createAPIKey", "Create a virtual API key", http.StatusCreated), h.create)
+	apicontract.RegisterJSON(r, registry, op(http.MethodDelete, "/api-keys/{id}", "revokeAPIKey", "Revoke a virtual API key", http.StatusNoContent, id), h.revoke)
+	apicontract.RegisterJSON(r, registry, op(http.MethodGet, "/api-keys/{id}/usage", "getAPIKeyUsage", "Get virtual API key usage", http.StatusOK, id), h.usage)
+	apicontract.RegisterJSON(r, registry, op(http.MethodGet, "/api-keys/{id}/requests", "listAPIKeyRequests", "List gateway requests for an API key", http.StatusOK, id), h.requests)
+	apicontract.RegisterJSON(r, registry, op(http.MethodGet, "/api-keys/{id}/requests/{requestId}", "getAPIKeyRequest", "Get a gateway request", http.StatusOK,
+		id, apicontract.PositiveIntegerPathParameter("requestId")), h.requestDetail)
 }
 
-func (h *APIKeyHandler) list(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) list(r *http.Request, _ apicontract.NoBody) ([]svc.APIKeyView, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	keys, err := h.service.List(r.Context(), userID)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
+		return nil, dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusOK, keys)
+	return keys, nil
 }
 
-func (h *APIKeyHandler) create(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) create(r *http.Request, input createAPIKeyRequest) (svc.CreatedAPIKey, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
-	}
-	var input createAPIKeyRequest
-	if err := DecodeJSON(r, &input); err != nil {
-		return dto.ErrValidationInvalidInput("Invalid request body").WithDebugInfo(err.Error())
+		return svc.CreatedAPIKey{}, err
 	}
 	key, err := h.service.Create(r.Context(), userID, input.Name, input.expiration(), input.RequestsPerMinute)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
+		return svc.CreatedAPIKey{}, dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusCreated, key)
+	return key, nil
 }
 
-func (h *APIKeyHandler) revoke(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) revoke(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	id, err := positiveInt64Param(r, "id")
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	count, err := h.service.Revoke(r.Context(), id, userID)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
+		return apicontract.NoBody{}, dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
 	}
 	if count == 0 {
-		return dto.ErrResourceNotFound("API key")
+		return apicontract.NoBody{}, dto.ErrResourceNotFound("API key")
 	}
-	return noContent(w)
+	return apicontract.NoBody{}, nil
 }
 
-func (h *APIKeyHandler) usage(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) usage(r *http.Request, _ apicontract.NoBody) ([]svc.APIKeyUsage, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	id, err := positiveInt64Param(r, "id")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	usage, err := h.service.Usage(r.Context(), id, userID)
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
+		return nil, dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
 	}
-	return respondJSON(w, http.StatusOK, usage)
+	return usage, nil
 }
 
-func (h *APIKeyHandler) requests(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) requests(r *http.Request, _ apicontract.NoBody) ([]gatewayRequestSummaryHTTPResponse, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	keyID, err := positiveInt64Param(r, "id")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	requests, err := h.service.Requests(r.Context(), svc.APIKeyRequestsQuery{KeyID: keyID, UserID: userID, Limit: 100})
 	if err != nil {
-		return dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
+		return nil, dto.ErrInternalUnexpected.WithDebugInfo(err.Error())
 	}
 	response := make([]gatewayRequestSummaryHTTPResponse, len(requests))
 	for i, record := range requests {
@@ -122,7 +117,7 @@ func (h *APIKeyHandler) requests(w http.ResponseWriter, r *http.Request) error {
 			RequestTruncated: record.RequestTruncated, ResponseTruncated: record.ResponseTruncated,
 			CreatedAt: record.CreatedAt, CompletedAt: record.CompletedAt, RetentionUntil: record.RetentionUntil, ErrorCode: record.ErrorCode}
 	}
-	return respondJSON(w, http.StatusOK, response)
+	return response, nil
 }
 
 type capturedSample struct {
@@ -146,24 +141,24 @@ func classificationForAPI[T any](value json.RawMessage) T {
 	return classification
 }
 
-func (h *APIKeyHandler) requestDetail(w http.ResponseWriter, r *http.Request) error {
+func (h *APIKeyHandler) requestDetail(r *http.Request, _ apicontract.NoBody) (gatewayRequestDetailHTTPResponse, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return gatewayRequestDetailHTTPResponse{}, err
 	}
 	keyID, err := positiveInt64Param(r, "id")
 	if err != nil {
-		return err
+		return gatewayRequestDetailHTTPResponse{}, err
 	}
 	requestID, err := positiveInt64Param(r, "requestId")
 	if err != nil {
-		return err
+		return gatewayRequestDetailHTTPResponse{}, err
 	}
 	record, err := h.service.RequestDetail(r.Context(), requestID, keyID, userID)
 	if err != nil {
-		return dto.ErrResourceNotFound("Gateway request")
+		return gatewayRequestDetailHTTPResponse{}, dto.ErrResourceNotFound("Gateway request")
 	}
-	return respondJSON(w, http.StatusOK, gatewayRequestDetailHTTPResponse{ID: record.ID, RequestUUID: record.RequestUUID,
+	return gatewayRequestDetailHTTPResponse{ID: record.ID, RequestUUID: record.RequestUUID,
 		RequestedModel: record.RequestedModel, Provider: record.Provider, Status: record.Status, Stream: record.Stream,
 		PromptTokens: record.PromptTokens, CompletionTokens: record.CompletionTokens, TotalTokens: record.TotalTokens,
 		LatencyMs: record.LatencyMs, ProviderRequestID: record.ProviderRequestID, ErrorCode: record.ErrorCode,
@@ -172,5 +167,5 @@ func (h *APIKeyHandler) requestDetail(w http.ResponseWriter, r *http.Request) er
 		RequestClassification:  classificationForAPI[gatewayRequestClassification](record.RequestClassification),
 		ResponseClassification: classificationForAPI[gatewayResponseClassification](record.ResponseClassification),
 		CreatedAt:              record.CreatedAt, CompletedAt: record.CompletedAt, RetentionUntil: record.RetentionUntil,
-		RequestCapture: sampleForAPI(record.RequestSample), ResponseCapture: sampleForAPI(record.ResponseSample)})
+		RequestCapture: sampleForAPI(record.RequestSample), ResponseCapture: sampleForAPI(record.ResponseSample)}, nil
 }

@@ -233,9 +233,12 @@ func (s *server) registerRoutes(apiRouter, adminRouter, userRouter *mux.Router) 
 	handler.RegisterTTSContract(s.apiContract)
 	apiRouter.HandleFunc("/errors", dto.ErrorCatalogHandler)
 
+	// Admin routes are mounted at /api/admin; document them under that prefix.
+	adminContract := s.apiContract.Prefixed("/admin")
+
 	// Chat models
 	handler.NewChatModelHandler(app.ChatModels).Register(userRouter, s.apiContract)
-	handler.NewAPIKeyHandler(app.APIKeys).Register(adminRouter, s.apiContract)
+	handler.NewAPIKeyHandler(app.APIKeys).Register(adminRouter, adminContract)
 
 	// Auth
 	authHandler := handler.NewAuthUserHandler(app.AuthUsers, jwtSecret, jwtAudience, rateLimit)
@@ -243,7 +246,7 @@ func (s *server) registerRoutes(apiRouter, adminRouter, userRouter *mux.Router) 
 	authHandler.RegisterPublicRoutes(apiRouter, s.apiContract)
 
 	// Admin
-	handler.NewAdminHandler(app.AuthUsers, app.AdminSessions, rateLimit).RegisterRoutes(adminRouter, s.apiContract)
+	handler.NewAdminHandler(app.AuthUsers, app.AdminSessions, rateLimit).RegisterRoutes(adminRouter, adminContract)
 
 	// Prompts
 	handler.NewChatPromptHandler(app.Prompts).Register(userRouter, s.apiContract)

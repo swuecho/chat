@@ -1007,6 +1007,50 @@
       }
     },
     "/api/admin/users": {
+      "post": {
+        "operationId": "createAdminUser",
+        "summary": "Create a user",
+        "tags": [
+          "Admin users"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createAuthUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/adminCreatedUserHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
       "put": {
         "operationId": "updateAdminUser",
         "summary": "Update a user",
@@ -1029,7 +1073,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/authUserHTTPResponse"
+                  "$ref": "#/components/schemas/updatedUserHTTPResponse"
                 }
               }
             }
@@ -5527,6 +5571,65 @@
           "chatSessionUuid"
         ]
       },
+      "adminCreatedUserHTTPResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "password": {
+            "type": "string"
+          },
+          "lastLogin": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isSuperuser": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "isStaff": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "dateJoined": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isApproved": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "password",
+          "lastLogin",
+          "isSuperuser",
+          "username",
+          "firstName",
+          "lastName",
+          "email",
+          "isStaff",
+          "isActive",
+          "dateJoined",
+          "isApproved"
+        ]
+      },
       "artifactPageHTTPResponse": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -5600,57 +5703,6 @@
           "total",
           "limit",
           "offset"
-        ]
-      },
-      "authUserHTTPResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "lastLogin": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "isSuperuser": {
-            "type": "boolean"
-          },
-          "username": {
-            "type": "string"
-          },
-          "firstName": {
-            "type": "string"
-          },
-          "lastName": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "isStaff": {
-            "type": "boolean"
-          },
-          "isActive": {
-            "type": "boolean"
-          },
-          "dateJoined": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "lastLogin",
-          "isSuperuser",
-          "username",
-          "firstName",
-          "lastName",
-          "email",
-          "isStaff",
-          "isActive",
-          "dateJoined"
         ]
       },
       "botAnswerHistoryPageResponse": {
@@ -6009,6 +6061,43 @@
           "name",
           "expiresAt",
           "requestsPerMinute"
+        ]
+      },
+      "createAuthUserRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "isStaff": {
+            "type": "boolean"
+          },
+          "isSuperuser": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "firstName",
+          "lastName",
+          "username",
+          "isStaff",
+          "isSuperuser"
         ]
       },
       "createChatModelRequest": {
@@ -7064,6 +7153,27 @@
         "type": "object",
         "required": [
           "name"
+        ]
+      },
+      "updatedUserHTTPResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "firstName",
+          "lastName",
+          "email"
         ]
       },
       "uploadFileContractRequest": {
