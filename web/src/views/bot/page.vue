@@ -22,17 +22,15 @@ import Header from '../snapshot/components/Header/index.vue'
 import Message from './components/Message/index.vue'
 import AnswerHistory from './components/AnswerHistory.vue'
 import { useCopyCode } from '@/hooks/useCopyCode'
+import { useSnapshotActions } from '@/hooks/useSnapshotActions'
 import { HoverButton, SvgIcon } from '@/components/common'
-import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
-import { getCurrentDate } from '@/utils/date'
-import { useAuthStore, useSessionStore } from '@/store'
+import { useAuthStore } from '@/store'
 import { generateAPIHelper } from '@/service/snapshot'
-import { createChatSessionFromSnapshot, createLongLivedToken, getChatSnapshot, updateChatBotSettings } from '@/api/generated_client'
+import { createLongLivedToken, getChatSnapshot, updateChatBotSettings } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
 
 const authStore = useAuthStore()
-const sessionStore = useSessionStore()
 
 const route = useRoute()
 const dialog = useDialog()
@@ -40,7 +38,6 @@ const nui_msg = useMessage()
 
 useCopyCode()
 
-const { isMobile } = useBasicLayout()
 // session uuid
 const { uuid } = route.params as { uuid: string }
 
@@ -51,6 +48,8 @@ const { data: snapshot_data, isLoading } = useQuery({
 
 // The snapshot's conversation is stored as raw JSON, so the API contract types it as unknown.
 const conversation = computed(() => (snapshot_data.value?.conversation ?? []) as Chat.Message[])
+
+const { isMobile, handleMarkdown, handleChat, footerClass } = useSnapshotActions(uuid, conversation)
 
 const { data: chatModels, isLoading: modelsLoading } = useChatModels().useChatModelsQuery()
 
@@ -138,88 +137,6 @@ onMounted(async () => {
   await authStore.initializeAuth()
   const data = await createLongLivedToken()
   apiToken.value = data.accessToken
-})
-
-function format_chat_md(chat: Chat.Message): string {
-  return `<sup><kbd><var>${chat.dateTime}</var></kbd></sup>:\n ${chat.text}`
-}
-
-const chatToMarkdown = () => {
-  try {
-    /*
-    uuid: string,
-    dateTime: string
-    text: string
-    inversion?: boolean
-    error?: boolean
-    loading?: boolean
-    isPrompt?: boolean
-    */
-    const markdown = conversation.value.map((chat: Chat.Message) => {
-      if (chat.isPrompt)
-        return `**system** ${format_chat_md(chat)}`
-      else if (chat.inversion)
-        return `**user** ${format_chat_md(chat)}`
-      else
-        return `**assistant** ${format_chat_md(chat)}`
-    }).join('\n\n----\n\n')
-    return markdown
-  }
-  catch (error) {
-    console.error(error)
-    throw error
-  }
-}
-
-function handleMarkdown() {
-  const dialogBox = dialog.warning({
-    title: t('chat.exportMD'),
-    content: t('chat.exportMDConfirm'),
-    positiveText: t('common.yes'),
-    negativeText: t('common.no'),
-    onPositiveClick: async () => {
-      try {
-        dialogBox.loading = true
-        const markdown = chatToMarkdown()
-        const ts = getCurrentDate()
-        const filename = `chat-${ts}.md`
-        const blob = new Blob([markdown], { type: 'text/plain;charset=utf-8' })
-        const url: string = URL.createObjectURL(blob)
-        const link: HTMLAnchorElement = document.createElement('a')
-        link.href = url
-        link.download = filename
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        dialogBox.loading = false
-        nui_msg.success(t('chat.exportSuccess'))
-        Promise.resolve()
-      }
-      catch {
-        nui_msg.error(t('chat.exportFailed'))
-      }
-      finally {
-        dialogBox.loading = false
-      }
-    },
-  })
-}
-
-async function handleChat() {
-  if (!authStore.getToken)
-    nui_msg.error(t('common.ask_user_register'))
-  window.open('/', '_blank')
-  const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
-  const session = sessionStore.getChatSessionByUuid(sessionUuid)
-  if (session)
-    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
-}
-
-const footerClass = computed(() => {
-  let classes = ['p-4']
-  if (isMobile.value)
-    classes = ['sticky', 'left-0', 'bottom-0', 'right-0', 'p-2', 'pr-3', 'overflow-hidden']
-  return classes
 })
 
 function handleShowCode() {
