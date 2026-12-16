@@ -14,15 +14,7 @@ import {
 import { fetchDefaultChatModel } from '@/api/chat_model'
 import type { ChatModelHttpResponse, CreateChatModelRequest, ListChatModelsResponse } from '@/api/generated_client'
 import { queryClient as sharedQueryClient } from '@/plugins/queryClient'
-
-// Every chat-model query lives under ['chat_models'], so invalidating
-// chatModelKeys.all refreshes the list, the default model, and the title and suggestion models.
-export const chatModelKeys = {
-  all: ['chat_models'] as const,
-  default: ['chat_models', 'default'] as const,
-  title: ['chat_models', 'title'] as const,
-  suggestion: ['chat_models', 'suggestion'] as const,
-}
+import { chatModelKeys } from '@/api/queryKeys'
 
 const STALE_TIME = 5 * 60 * 1000
 

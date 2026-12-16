@@ -1,34 +1,17 @@
 <script lang='ts' setup>
 import { computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import Conversation from './components/Conversation.vue'
+import { useChatRoute } from './composables/useChatRoute'
 import { useWorkspaceStore } from '@/store/modules/workspace'
 import { useSessionStore } from '@/store/modules/session'
 
-interface Props {
-  workspaceUuid?: string
-  uuid?: string
-}
-
-const props = defineProps<Props>()
-const route = useRoute()
+const { workspaceUuid, sessionUuid: urlSessionUuid } = useChatRoute()
 const workspaceStore = useWorkspaceStore()
 const sessionStore = useSessionStore()
 
-// Get parameters from either props (new routing) or route params (legacy)
-const workspaceUuid = computed(() => {
-  return props.workspaceUuid || (route.params.workspaceUuid as string)
-})
-
-const sessionUuid = computed(() => {
-  // First try to get sessionUuid from props or route params
-  const urlSessionUuid = props.uuid || (route.params.uuid as string)
-  if (urlSessionUuid)
-    return urlSessionUuid
-
-  // If no session in URL, use the active session from session store
-  return sessionStore.activeSessionUuid || ''
-})
+// Until the route resolver lands (docs/dev/frontend-server-state.md, step 3),
+// a URL without a session falls back to the session store.
+const sessionUuid = computed(() => urlSessionUuid.value || sessionStore.activeSessionUuid || '')
 
 // Set active workspace when workspace is specified in URL
 watch(workspaceUuid, (newWorkspaceUuid, oldWorkspaceUuid) => {

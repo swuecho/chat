@@ -83,7 +83,6 @@ const routes: RouteRecordRaw[] = [
         path: '/workspace/:workspaceUuid/chat/:uuid?',
         name: 'WorkspaceChat',
         component: () => import('@/views/chat/index.vue'),
-        props: true,
       },
       {
         path: '/workspace/:workspaceUuid',
@@ -96,7 +95,6 @@ const routes: RouteRecordRaw[] = [
         path: '/',
         name: 'DefaultWorkspace',
         component: () => import('@/views/chat/index.vue'),
-        props: true,
       },
     ],
   },

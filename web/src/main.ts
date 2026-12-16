@@ -4,6 +4,7 @@ import App from './App.vue'
 import { setupI18n } from './locales'
 import { setupAssets } from './plugins'
 import { setupStore } from './store'
+import { setupClientStateReset } from './store/resetClientState'
 import { setupRouter } from './router'
 import { queryClient } from './plugins/queryClient'
 
@@ -12,6 +13,7 @@ async function bootstrap() {
   setupAssets()
 
   setupStore(app)
+  setupClientStateReset()
 
   setupI18n(app)
 

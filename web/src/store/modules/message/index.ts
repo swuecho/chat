@@ -183,12 +183,6 @@ export const useMessageStore = defineStore('message-store', {
       }
     },
 
-    // Helper method to clear all messages
-    clearAllMessages() {
-      this.chat = {}
-      this.isLoading = {}
-    },
-
     // Generate more suggested questions for a message
     async generateMoreSuggestedQuestions(sessionUuid: string, messageUuid: string) {
       try {
