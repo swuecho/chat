@@ -32,11 +32,12 @@ func NewChatMessageHandler(service *svc.ChatMessageService, sessionSvc *svc.Chat
 }
 
 func (h *ChatMessageHandler) Register(router *mux.Router, registry *apicontract.Registry) {
-	router.HandleFunc("/chat_messages", endpoint(h.CreateChatMessage)).Methods(http.MethodPost)
-	router.HandleFunc("/chat_messages/{id}", endpoint(h.GetChatMessageByID)).Methods(http.MethodGet)
-	router.HandleFunc("/chat_messages/{id}", endpoint(h.UpdateChatMessage)).Methods(http.MethodPut)
-	router.HandleFunc("/chat_messages/{id}", endpoint(h.DeleteChatMessage)).Methods(http.MethodDelete)
-	router.HandleFunc("/chat_messages", endpoint(h.GetAllChatMessages)).Methods(http.MethodGet)
+	id := apicontract.PositiveIntegerPathParameter("id")
+	apicontract.RegisterJSON(router, registry, messageIDOperation(http.MethodPost, "/chat_messages", "createChatMessage", "Create a chat message", http.StatusCreated), h.CreateChatMessage)
+	apicontract.RegisterJSON(router, registry, messageIDOperation(http.MethodGet, "/chat_messages/{id}", "getChatMessageByID", "Get a chat message by ID", http.StatusOK, id), h.GetChatMessageByID)
+	apicontract.RegisterJSON(router, registry, messageIDOperation(http.MethodPut, "/chat_messages/{id}", "updateChatMessageByID", "Update a chat message by ID", http.StatusOK, id), h.UpdateChatMessage)
+	apicontract.RegisterJSON(router, registry, messageIDOperation(http.MethodDelete, "/chat_messages/{id}", "deleteChatMessageByID", "Delete a chat message by ID", http.StatusOK, id), h.DeleteChatMessage)
+	apicontract.RegisterJSON(router, registry, messageIDOperation(http.MethodGet, "/chat_messages", "listChatMessages", "List the authenticated user's chat messages", http.StatusOK), h.GetAllChatMessages)
 
 	apicontract.RegisterJSON(router, registry, messageOperation(http.MethodGet, "/uuid/chat_messages/{uuid}", "getChatMessage", "Get a chat message", http.StatusOK), h.GetChatMessageByUUID)
 	apicontract.RegisterJSON(router, registry, messageOperation(http.MethodPut, "/uuid/chat_messages/{uuid}", "updateChatMessage", "Update a chat message", http.StatusOK), h.UpdateChatMessageByUUID)
@@ -52,21 +53,22 @@ func (h *ChatMessageHandler) Register(router *mux.Router, registry *apicontract.
 	apicontract.RegisterJSON(router, registry, messageOperation(http.MethodDelete, "/uuid/chat_messages/chat_sessions/{uuid}", "deleteChatHistory", "Delete all messages in a chat session", http.StatusOK), h.DeleteChatMessagesBySessionUUID)
 }
 
+// messageIDOperation describes the legacy integer-ID message routes.
+func messageIDOperation(method, path, operationID, summary string, status int, parameters ...apicontract.Parameter) apicontract.Operation {
+	return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
+		Tags: []string{"messages"}, SuccessStatus: status, Security: apicontract.BearerAuth(), Parameters: parameters}
+}
+
 func messageOperation(method, path, operationID, summary string, status int) apicontract.Operation {
 	return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
 		Tags: []string{"messages"}, SuccessStatus: status, Security: apicontract.BearerAuth(),
 		Parameters: []apicontract.Parameter{apicontract.UUIDPathParameter("uuid")}}
 }
 
-func (h *ChatMessageHandler) CreateChatMessage(w http.ResponseWriter, r *http.Request) error {
-	var request chatMessageRequest
-	err := DecodeJSON(r, &request)
-	if err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
+func (h *ChatMessageHandler) CreateChatMessage(r *http.Request, request chatMessageRequest) (messageHTTPResponse, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return messageHTTPResponse{}, err
 	}
 	message, err := h.service.CreateChatMessage(r.Context(), svc.CreateChatMessageInput{
 		ChatSessionUUID: request.ChatSessionUUID, UUID: request.UUID, Role: request.Role,
@@ -76,40 +78,35 @@ func (h *ChatMessageHandler) CreateChatMessage(w http.ResponseWriter, r *http.Re
 		Raw: request.Raw, Artifacts: request.Artifacts, SuggestedQuestions: request.SuggestedQuestions,
 	})
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to create chat message")
+		return messageHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to create chat message")
 	}
-	return respondJSON(w, http.StatusCreated, messageResponse(message))
+	return messageResponse(message), nil
 }
 
-func (h *ChatMessageHandler) GetChatMessageByID(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatMessageHandler) GetChatMessageByID(r *http.Request, _ apicontract.NoBody) (messageHTTPResponse, error) {
 	id, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
+		return messageHTTPResponse{}, err
 	}
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return messageHTTPResponse{}, err
 	}
 	message, err := h.service.GetChatMessageByID(r.Context(), id, userID)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat message")
+		return messageHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat message")
 	}
-	return respondJSON(w, http.StatusOK, messageResponse(message))
+	return messageResponse(message), nil
 }
 
-func (h *ChatMessageHandler) UpdateChatMessage(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatMessageHandler) UpdateChatMessage(r *http.Request, request chatMessageRequest) (messageHTTPResponse, error) {
 	id, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
-	}
-	var request chatMessageRequest
-	err = DecodeJSON(r, &request)
-	if err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
+		return messageHTTPResponse{}, err
 	}
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return messageHTTPResponse{}, err
 	}
 	message, err := h.service.UpdateChatMessage(r.Context(), svc.UpdateChatMessageInput{
 		ID: id, Role: request.Role, Content: request.Content, Score: request.Score,
@@ -117,37 +114,37 @@ func (h *ChatMessageHandler) UpdateChatMessage(w http.ResponseWriter, r *http.Re
 		Artifacts: request.Artifacts, SuggestedQuestions: request.SuggestedQuestions,
 	})
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update chat message")
+		return messageHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to update chat message")
 	}
-	return respondJSON(w, http.StatusOK, messageResponse(message))
+	return messageResponse(message), nil
 }
 
-func (h *ChatMessageHandler) DeleteChatMessage(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatMessageHandler) DeleteChatMessage(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
 	id, err := positiveInt32Param(r, "id")
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return apicontract.NoBody{}, err
 	}
 	err = h.service.DeleteChatMessage(r.Context(), svc.DeleteChatMessageCommand{ID: id, UserID: userID})
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to delete chat message")
+		return apicontract.NoBody{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to delete chat message")
 	}
-	return respondStatus(w, http.StatusOK)
+	return apicontract.NoBody{}, nil
 }
 
-func (h *ChatMessageHandler) GetAllChatMessages(w http.ResponseWriter, r *http.Request) error {
+func (h *ChatMessageHandler) GetAllChatMessages(r *http.Request, _ apicontract.NoBody) ([]messageHTTPResponse, error) {
 	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	messages, err := h.service.GetAllChatMessages(r.Context(), userID)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat messages")
+		return nil, dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat messages")
 	}
-	return respondJSON(w, http.StatusOK, mapSlice(messages, messageResponse))
+	return mapSlice(messages, messageResponse), nil
 }
 
 func (h *ChatMessageHandler) GetChatMessageByUUID(r *http.Request, _ apicontract.NoBody) (messageHTTPResponse, error) {

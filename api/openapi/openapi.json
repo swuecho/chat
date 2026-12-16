@@ -1964,6 +1964,317 @@
         ]
       }
     },
+    "/api/chat_messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "summary": "List the authenticated user's chat messages",
+        "tags": [
+          "messages"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "uuid": {
+                        "type": "string"
+                      },
+                      "chatSessionUuid": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "content": {
+                        "type": "string"
+                      },
+                      "reasoningContent": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "llmSummary": {
+                        "type": "string"
+                      },
+                      "score": {
+                        "type": "number"
+                      },
+                      "userId": {
+                        "type": "integer"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "createdBy": {
+                        "type": "integer"
+                      },
+                      "updatedBy": {
+                        "type": "integer"
+                      },
+                      "isDeleted": {
+                        "type": "boolean"
+                      },
+                      "isPin": {
+                        "type": "boolean"
+                      },
+                      "tokenCount": {
+                        "type": "integer"
+                      },
+                      "raw": {
+                        "$comment": "Arbitrary JSON value"
+                      },
+                      "artifacts": {
+                        "$comment": "Arbitrary JSON value"
+                      },
+                      "suggestedQuestions": {
+                        "$comment": "Arbitrary JSON value"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "uuid",
+                      "chatSessionUuid",
+                      "role",
+                      "content",
+                      "reasoningContent",
+                      "model",
+                      "llmSummary",
+                      "score",
+                      "userId",
+                      "createdAt",
+                      "updatedAt",
+                      "createdBy",
+                      "updatedBy",
+                      "isDeleted",
+                      "isPin",
+                      "tokenCount",
+                      "raw",
+                      "artifacts",
+                      "suggestedQuestions"
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createChatMessage",
+        "summary": "Create a chat message",
+        "tags": [
+          "messages"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/chatMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/messageHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/chat_messages/{id}": {
+      "delete": {
+        "operationId": "deleteChatMessageByID",
+        "summary": "Delete a chat message by ID",
+        "tags": [
+          "messages"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "getChatMessageByID",
+        "summary": "Get a chat message by ID",
+        "tags": [
+          "messages"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/messageHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "updateChatMessageByID",
+        "summary": "Update a chat message by ID",
+        "tags": [
+          "messages"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/chatMessageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/messageHTTPResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/APIError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/chat_model": {
       "get": {
         "operationId": "listChatModels",
@@ -6483,6 +6794,75 @@
           "updatedAt",
           "createdBy",
           "updatedBy"
+        ]
+      },
+      "chatMessageRequest": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "uuid": {
+            "type": "string"
+          },
+          "chatSessionUuid": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "reasoningContent": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "llmSummary": {
+            "type": "string"
+          },
+          "tokenCount": {
+            "type": "integer"
+          },
+          "userId": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "integer"
+          },
+          "updatedBy": {
+            "type": "integer"
+          },
+          "score": {
+            "type": "number"
+          },
+          "raw": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "artifacts": {
+            "$comment": "Arbitrary JSON value"
+          },
+          "suggestedQuestions": {
+            "$comment": "Arbitrary JSON value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uuid",
+          "chatSessionUuid",
+          "role",
+          "content",
+          "reasoningContent",
+          "model",
+          "llmSummary",
+          "tokenCount",
+          "userId",
+          "createdBy",
+          "updatedBy",
+          "score",
+          "raw",
+          "artifacts",
+          "suggestedQuestions"
         ]
       },
       "chatModelHTTPResponse": {
