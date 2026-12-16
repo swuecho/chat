@@ -58,12 +58,6 @@ type UpdateChatSessionCommand struct {
 	Active bool
 }
 
-type UpdateChatSessionByUUIDCommand struct {
-	UUID   string
-	UserID int32
-	Topic  string
-}
-
 type DeleteChatSessionCommand struct {
 	UUID   string
 	UserID int32
@@ -255,15 +249,6 @@ func (s *ChatSessionService) GetOwnedChatSession(ctx context.Context, query GetO
 	return chatSessionFromRecord(chatSession), nil
 }
 
-// UpdateChatSessionByUUID updates an existing chat session.
-func (s *ChatSessionService) UpdateChatSessionByUUID(ctx context.Context, command UpdateChatSessionByUUIDCommand) (ChatSession, error) {
-	session_u, err := s.q.UpdateChatSessionByUUID(ctx, sqlc_queries.UpdateChatSessionByUUIDParams{Uuid: command.UUID, UserID: command.UserID, Topic: command.Topic})
-	if err != nil {
-		return ChatSession{}, eris.Wrap(err, "failed to update session, ")
-	}
-	return chatSessionFromRecord(session_u), nil
-}
-
 // UpdateChatSessionTopicByUUID updates an existing chat session topic.
 func (s *ChatSessionService) UpdateChatSessionTopicByUUID(ctx context.Context, uuid string, userID int32, topic string) (ChatSession, error) {
 	session_u, err := s.q.UpdateChatSessionTopicByUUID(ctx, sqlc_queries.UpdateChatSessionTopicByUUIDParams{
@@ -315,12 +300,6 @@ func (s *ChatSessionService) UpdateSessionMaxLength(ctx context.Context, command
 		return ChatSession{}, eris.Wrap(err, "failed to update session, ")
 	}
 	return chatSessionFromRecord(session_u), nil
-}
-
-// GetChatSessionByUUIDWithInActive returns a session by UUID including inactive ones.
-func (s *ChatSessionService) GetChatSessionByUUIDWithInActive(ctx context.Context, uuid string) (ChatSession, error) {
-	session, err := s.q.GetChatSessionByUUIDWithInActive(ctx, uuid)
-	return chatSessionFromRecord(session), eris.Wrap(err, "failed to get session with inactive")
 }
 
 func estimatePromptTokens(text string) int32 {

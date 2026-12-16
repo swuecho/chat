@@ -1,12 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
-import MarkdownIt from 'markdown-it'
-import mdKatex from '@vscode/markdown-it-katex'
-import hljs from 'highlight.js'
 import type { ThinkingRendererProps } from './types/thinking'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { t } from '@/locales'
-import { escapeBrackets, escapeDollarNumber } from '@/utils/string'
+import { renderMessageMarkdown } from './markdown'
 
 const props = withDefaults(defineProps<ThinkingRendererProps>(), {
   options: () => ({
@@ -35,21 +31,6 @@ watch(() => props.options.defaultExpanded, (newVal) => {
     isExpanded.value = newVal
 })
 
-const mdi = new MarkdownIt({
-  html: false,
-  linkify: true,
-  highlight(code, language) {
-    const validLang = !!(language && hljs.getLanguage(language))
-    if (validLang) {
-      const lang = language ?? ''
-      return highlightBlock(hljs.highlight(lang, code, true).value, lang)
-    }
-    return highlightBlock(hljs.highlightAuto(code).value, '')
-  },
-})
-
-mdi.use(mdKatex)
-
 const wrapClass = computed(() => {
   return [
     'text-wrap',
@@ -71,8 +52,7 @@ const renderedContent = computed(() => {
   if (!props.options.enableMarkdown)
     return props.content.content
 
-  const escapedText = escapeBrackets(escapeDollarNumber(props.content.content))
-  return mdi.render(escapedText)
+  return renderMessageMarkdown(props.content.content)
 })
 
 const shouldShowCollapse = computed(() => {
@@ -98,10 +78,6 @@ const copyContent = async () => {
   catch (error) {
     console.error('Failed to copy thinking content:', error)
   }
-}
-
-function highlightBlock(str: string, lang?: string) {
-  return `<pre class="code-block-wrapper"><div class="code-block-header"><span class="code-block-header__lang">${lang}</span><span class="code-block-header__copy">${t('chat.copyCode')}</span></div><code class="hljs code-block-body ${lang}">${str}</code></pre>`
 }
 </script>
 

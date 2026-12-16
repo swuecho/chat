@@ -29,15 +29,9 @@ func updatedUserResponse(firstName, lastName, email string) updatedUserHTTPRespo
 	return updatedUserHTTPResponse{FirstName: firstName, LastName: lastName, Email: email}
 }
 
-func chatModelResponses(models []svc.ChatModelWithUsage) []chatModelWithUsageHTTPResponse {
-	responses := make([]chatModelWithUsageHTTPResponse, 0, len(models))
-	for _, model := range models {
-		responses = append(responses, chatModelWithUsageHTTPResponse{
-			chatModelHTTPResponse: chatModelResponse(model.ChatModel),
-			LastUsageTime:         model.LastUsageTime, MessageCount: model.MessageCount,
-		})
-	}
-	return responses
+func chatModelWithUsageResponse(model svc.ChatModelWithUsage) chatModelWithUsageHTTPResponse {
+	return chatModelWithUsageHTTPResponse{chatModelHTTPResponse: chatModelResponse(model.ChatModel),
+		LastUsageTime: model.LastUsageTime, MessageCount: model.MessageCount}
 }
 
 type snapshotHTTPResponse struct {
@@ -155,22 +149,6 @@ func promptResponse(p svc.ChatPrompt) promptHTTPResponse {
 	return promptHTTPResponse{ID: p.ID, UUID: p.UUID, ChatSessionUUID: p.ChatSessionUUID, Role: p.Role, Content: p.Content, Score: p.Score, UserID: p.UserID, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, CreatedBy: p.CreatedBy, UpdatedBy: p.UpdatedBy, IsDeleted: p.IsDeleted, TokenCount: p.TokenCount}
 }
 
-func promptResponses(prompts []svc.ChatPrompt) []promptHTTPResponse {
-	result := make([]promptHTTPResponse, 0, len(prompts))
-	for _, prompt := range prompts {
-		result = append(result, promptResponse(prompt))
-	}
-	return result
-}
-
 func messageResponse(m svc.ChatMessage) messageHTTPResponse {
 	return messageHTTPResponse{ID: m.ID, UUID: m.UUID, ChatSessionUUID: m.ChatSessionUUID, Role: m.Role, Content: m.Content, ReasoningContent: m.ReasoningContent, Model: m.Model, LLMSummary: m.LLMSummary, Score: m.Score, UserID: m.UserID, CreatedAt: m.CreatedAt, UpdatedAt: m.UpdatedAt, CreatedBy: m.CreatedBy, UpdatedBy: m.UpdatedBy, IsDeleted: m.IsDeleted, IsPin: m.IsPin, TokenCount: m.TokenCount, Raw: m.Raw, Artifacts: m.Artifacts, SuggestedQuestions: m.SuggestedQuestions}
-}
-
-func messageResponses(messages []svc.ChatMessage) []messageHTTPResponse {
-	result := make([]messageHTTPResponse, 0, len(messages))
-	for _, message := range messages {
-		result = append(result, messageResponse(message))
-	}
-	return result
 }

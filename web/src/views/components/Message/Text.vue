@@ -1,13 +1,9 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
-import MarkdownIt from 'markdown-it'
-import mdKatex from '@vscode/markdown-it-katex'
-import hljs from 'highlight.js'
 import { useThinkingContent } from './useThinkingContent'
 import ThinkingRenderer from './ThinkingRenderer.vue'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { t } from '@/locales'
-import { escapeBrackets, escapeDollarNumber } from '@/utils/string'
+import { renderMessageMarkdown } from './markdown'
 
 interface Props {
   inversion?: boolean // user message is inversioned (on the right side)
@@ -31,21 +27,6 @@ watch(() => props.text, (newText) => {
   updateText(newText || '')
 }, { immediate: true })
 
-const mdi = new MarkdownIt({
-  html: false, // true vs false
-  linkify: true,
-  highlight(code, language) {
-    const validLang = !!(language && hljs.getLanguage(language))
-    if (validLang) {
-      const lang = language ?? ''
-      return highlightBlock(hljs.highlight(lang, code, true).value, lang)
-    }
-    return highlightBlock(hljs.highlightAuto(code).value, '')
-  },
-})
-
-mdi.use(mdKatex)
-
 const wrapClass = computed(() => {
   return [
     'text-wrap',
@@ -62,15 +43,10 @@ const text = computed(() => {
   const value = parsedResult.value?.answerContent ?? props.text ?? ''
   // 对数学公式进行处理，自动添加 $$ 符号
   if (!props.inversion) {
-    const escapedText = escapeBrackets(escapeDollarNumber(value))
-    return mdi.render(escapedText)
+    return renderMessageMarkdown(value)
   }
   return value
 })
-
-function highlightBlock(str: string, lang?: string) {
-  return `<pre class="code-block-wrapper"><div class="code-block-header"><span class="code-block-header__lang">${lang}</span><span class="code-block-header__copy">${t('chat.copyCode')}</span></div><code class="hljs code-block-body ${lang}">${str}</code></pre>`
-}
 
 defineExpose({ textRef })
 </script>

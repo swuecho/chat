@@ -688,43 +688,6 @@ func (q *Queries) UpdateChatSession(ctx context.Context, arg UpdateChatSessionPa
 	return i, err
 }
 
-const updateChatSessionByUUID = `-- name: UpdateChatSessionByUUID :one
-UPDATE chat_session SET user_id = $2, topic = $3, updated_at = now()
-WHERE uuid = $1
-RETURNING id, user_id, uuid, topic, created_at, updated_at, active, model, max_length, temperature, top_p, max_tokens, n, summarize_mode, workspace_id, artifact_enabled, explore_mode
-`
-
-type UpdateChatSessionByUUIDParams struct {
-	Uuid   string `json:"uuid"`
-	UserID int32  `json:"userId"`
-	Topic  string `json:"topic"`
-}
-
-func (q *Queries) UpdateChatSessionByUUID(ctx context.Context, arg UpdateChatSessionByUUIDParams) (ChatSession, error) {
-	row := q.db.QueryRowContext(ctx, updateChatSessionByUUID, arg.Uuid, arg.UserID, arg.Topic)
-	var i ChatSession
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.Uuid,
-		&i.Topic,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Active,
-		&i.Model,
-		&i.MaxLength,
-		&i.Temperature,
-		&i.TopP,
-		&i.MaxTokens,
-		&i.N,
-		&i.SummarizeMode,
-		&i.WorkspaceID,
-		&i.ArtifactEnabled,
-		&i.ExploreMode,
-	)
-	return i, err
-}
-
 const updateChatSessionTopicByUUID = `-- name: UpdateChatSessionTopicByUUID :one
 INSERT INTO chat_session(uuid, user_id, topic)
 VALUES ($1, $2, $3)

@@ -11,12 +11,6 @@ import (
 
 // --- Request types ---
 
-type ConversationRequest struct {
-	UUID            string `json:"uuid,omitempty"`
-	ConversationID  string `json:"conversationId,omitempty"`
-	ParentMessageID string `json:"parentMessageId,omitempty"`
-}
-
 type ChatRequest struct {
 	Prompt      string `json:"prompt"`
 	SessionUuid string `json:"sessionUuid"`

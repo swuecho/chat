@@ -27,8 +27,7 @@ import { useSessionStore } from '@/store'
 import { formatLastUsed } from '@/utils/date'
 import { getChatInstructions } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
-
-import { API_TYPES, API_TYPE_DISPLAY_NAMES } from '@/constants/apiTypes'
+import { groupEnabledModelsByProvider } from '../modelSelectorUtils'
 
 const props = defineProps<{
   uuid: string
@@ -42,55 +41,7 @@ const { data: instructionData, isLoading: isInstructionLoading } = useQuery({
   staleTime: 10 * 60 * 1000,
 })
 
-// Group models by API type/provider
-const chatModelOptionsByProvider = computed(() => {
-  if (!data?.value)
-    return []
-
-  const enabledModels = data.value.filter((x: Chat.ChatModel) => x.isEnable)
-
-  // Group models by apiType
-  const modelsByApiType = enabledModels.reduce((acc, model) => {
-    const apiType = model.apiType || 'unknown'
-    if (!acc[apiType])
-      acc[apiType] = []
-
-    acc[apiType].push(model)
-    return acc
-  }, {} as Record<string, Chat.ChatModel[]>)
-
-  // Define provider order and display names
-  const apiTypeConfig = {
-    [API_TYPES.OPENAI]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.OPENAI], order: 1 },
-    [API_TYPES.CLAUDE]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.CLAUDE], order: 2 },
-    [API_TYPES.GEMINI]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.GEMINI], order: 3 },
-    [API_TYPES.OLLAMA]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.OLLAMA], order: 4 },
-    [API_TYPES.CUSTOM]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.CUSTOM], order: 5 },
-  }
-
-  // Sort API types by order
-  const sortedApiTypes = Object.keys(modelsByApiType).sort((a, b) => {
-    const orderA = apiTypeConfig[a as keyof typeof apiTypeConfig]?.order || 999
-    const orderB = apiTypeConfig[b as keyof typeof apiTypeConfig]?.order || 999
-    return orderA - orderB
-  })
-
-  // Create grouped structure
-  return sortedApiTypes.map((apiType) => {
-    const models = modelsByApiType[apiType]
-    const apiTypeName = apiTypeConfig[apiType as keyof typeof apiTypeConfig]?.name
-      || apiType.charAt(0).toUpperCase() + apiType.slice(1)
-
-    // Sort models within each group by orderNumber
-    models.sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0))
-
-    return {
-      type: apiType,
-      label: apiTypeName,
-      models,
-    }
-  })
-})
+const chatModelOptionsByProvider = computed(() => groupEnabledModelsByProvider(data.value ?? []))
 
 const sessionStore = useSessionStore()
 
@@ -110,30 +61,37 @@ interface ModelType {
 const defaultModel = computed(() => {
   if (!data?.value)
     return 'gpt-3.5-turbo'
-  const defaultModels = data.value.filter((x: any) => x.isDefault && x.isEnable)
-  if (defaultModels.length === 0)
-    return 'gpt-3.5-turbo'
+  const defaultModels = data.value.filter(x => x.isDefault && x.isEnable)
   // Sort by order_number to ensure deterministic selection
-  defaultModels.sort((a: any, b: any) => (a.orderNumber || 0) - (b.orderNumber || 0))
+  defaultModels.sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0))
   return defaultModels[0]?.name || 'gpt-3.5-turbo'
 })
 
-const modelRef: Ref<ModelType> = ref({
-  chatModel: session.value?.model ?? defaultModel.value,
-  summarizeMode: session.value?.summarizeMode ?? false,
-  contextCount: session.value?.maxLength ?? 10,
-  temperature: session.value?.temperature ?? 1.0,
-  topP: session.value?.topP ?? 1.0,
-  n: session.value?.n ?? 1,
-  exploreMode: session.value?.exploreMode ?? false,
-  artifactEnabled: session.value?.artifactEnabled ?? false,
-})
+function configFromSession(s?: Chat.Session | null): ModelType {
+  return {
+    chatModel: s?.model ?? defaultModel.value,
+    summarizeMode: s?.summarizeMode ?? false,
+    contextCount: s?.maxLength ?? 10,
+    temperature: s?.temperature ?? 1.0,
+    topP: s?.topP ?? 1.0,
+    n: s?.n ?? 1,
+    exploreMode: s?.exploreMode ?? false,
+    artifactEnabled: s?.artifactEnabled ?? false,
+  }
+}
+
+const modelRef: Ref<ModelType> = ref(configFromSession(session.value))
 
 const artifactInstruction = computed(() => instructionData.value?.artifactInstruction ?? '')
 const showInstructionPanel = computed(() => modelRef.value.artifactEnabled)
 
 // Flag to prevent circular updates
 let isUpdatingFromSession = false
+
+const modes = [
+  { key: 'artifactEnabled', icon: ExtensionOutlined, name: 'chat.artifactMode', description: 'chat.artifactModeDescription', testid: 'artifact_mode' },
+  { key: 'exploreMode', icon: ExploreOutlined, name: 'chat.exploreMode', description: 'chat.exploreModeDescription', testid: 'explore_mode' },
+] as const
 
 // Expand/collapse state - accordion mode, modes section open by default
 const expandedNames = ref<string[]>(['modes'])
@@ -163,16 +121,7 @@ watch(modelRef, async (modelValue: ModelType) => {
 // Watch for session changes and update modelRef
 watch(session, (newSession) => {
   if (newSession) {
-    const newModelRef = {
-      chatModel: newSession.model ?? defaultModel.value,
-      summarizeMode: newSession.summarizeMode ?? false,
-      contextCount: newSession.maxLength ?? 10,
-      temperature: newSession.temperature ?? 1.0,
-      topP: newSession.topP ?? 1.0,
-      n: newSession.n ?? 1,
-      exploreMode: newSession.exploreMode ?? false,
-      artifactEnabled: newSession.artifactEnabled ?? false,
-    }
+    const newModelRef = configFromSession(newSession)
 
     // Only update if the values are actually different
     if (!isEqual(modelRef.value, newModelRef)) {
@@ -245,42 +194,23 @@ watch(session, (newSession) => {
           </div>
         </template>
         <div class="modes-grid">
-          <!-- Artifact Mode -->
           <div
-            class="mode-card" :class="[{ enabled: modelRef.artifactEnabled }]"
-            @click="modelRef.artifactEnabled = !modelRef.artifactEnabled"
+            v-for="mode in modes" :key="mode.key"
+            class="mode-card" :class="[{ enabled: modelRef[mode.key] }]"
+            @click="modelRef[mode.key] = !modelRef[mode.key]"
           >
             <div class="mode-header">
-              <NIcon :component="ExtensionOutlined" :size="24" class="mode-icon" />
+              <NIcon :component="mode.icon" :size="24" class="mode-icon" />
               <div class="mode-info">
                 <div class="mode-name">
-                  {{ $t('chat.artifactMode') }}
+                  {{ $t(mode.name) }}
                 </div>
                 <div class="mode-description">
-                  {{ $t('chat.artifactModeDescription') }}
+                  {{ $t(mode.description) }}
                 </div>
               </div>
             </div>
-            <NSwitch v-model:value="modelRef.artifactEnabled" data-testid="artifact_mode" size="medium" @click.stop />
-          </div>
-
-          <!-- Explore Mode -->
-          <div
-            class="mode-card" :class="[{ enabled: modelRef.exploreMode }]"
-            @click="modelRef.exploreMode = !modelRef.exploreMode"
-          >
-            <div class="mode-header">
-              <NIcon :component="ExploreOutlined" :size="24" class="mode-icon" />
-              <div class="mode-info">
-                <div class="mode-name">
-                  {{ $t('chat.exploreMode') }}
-                </div>
-                <div class="mode-description">
-                  {{ $t('chat.exploreModeDescription') }}
-                </div>
-              </div>
-            </div>
-            <NSwitch v-model:value="modelRef.exploreMode" data-testid="explore_mode" size="medium" @click.stop />
+            <NSwitch v-model:value="modelRef[mode.key]" :data-testid="mode.testid" size="medium" @click.stop />
           </div>
         </div>
 

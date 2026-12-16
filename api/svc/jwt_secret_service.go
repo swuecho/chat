@@ -24,15 +24,6 @@ func NewJWTSecretService(q *sqlc_queries.Queries) *JWTSecretService {
 	return &JWTSecretService{q: q}
 }
 
-// GetJWTSecret returns a jwt_secret by name.
-func (s *JWTSecretService) GetJwtSecret(ctx context.Context, name string) (JWTSecret, error) {
-	secret, err := s.q.GetJwtSecret(ctx, name)
-	if err != nil {
-		return JWTSecret{}, eris.Wrap(err, "failed to get secret ")
-	}
-	return JWTSecret(secret), nil
-}
-
 // GetOrCreateJwtSecret returns a jwt_secret by name.
 // if jwt_secret does not exist, create it
 func (s *JWTSecretService) GetOrCreateJwtSecret(ctx context.Context, name string) (JWTSecret, error) {

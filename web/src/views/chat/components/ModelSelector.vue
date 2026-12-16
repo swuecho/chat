@@ -4,7 +4,7 @@ import { NForm, NSelect, useMessage } from 'naive-ui'
 import { formatLastUsed } from '@/utils/date'
 import { useSessionStore } from '@/store'
 import { useChatModels } from '@/hooks/useChatModels'
-import { API_TYPES, API_TYPE_DISPLAY_NAMES } from '@/constants/apiTypes'
+import { groupEnabledModelsByProvider } from './modelSelectorUtils'
 
 const props = defineProps<{
   uuid: string
@@ -26,49 +26,14 @@ const optionFromModel = (model: Chat.ChatModel) => ({
   value: model.name,
 })
 
-const chatModelOptions = computed(() => {
-  if (!data?.value)
-    return []
-
-  const enabledModels = data.value.filter((x: Chat.ChatModel) => x.isEnable)
-  const modelsByApiType = enabledModels.reduce((acc, model) => {
-    const apiType = model.apiType || 'unknown'
-    if (!acc[apiType])
-      acc[apiType] = []
-
-    acc[apiType].push(model)
-    return acc
-  }, {} as Record<string, Chat.ChatModel[]>)
-
-  const apiTypeConfig = {
-    [API_TYPES.OPENAI]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.OPENAI], order: 1 },
-    [API_TYPES.CLAUDE]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.CLAUDE], order: 2 },
-    [API_TYPES.GEMINI]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.GEMINI], order: 3 },
-    [API_TYPES.OLLAMA]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.OLLAMA], order: 4 },
-    [API_TYPES.CUSTOM]: { name: API_TYPE_DISPLAY_NAMES[API_TYPES.CUSTOM], order: 5 },
-  }
-
-  const sortedApiTypes = Object.keys(modelsByApiType).sort((a, b) => {
-    const orderA = apiTypeConfig[a as keyof typeof apiTypeConfig]?.order || 999
-    const orderB = apiTypeConfig[b as keyof typeof apiTypeConfig]?.order || 999
-    return orderA - orderB
-  })
-
-  return sortedApiTypes.map((apiType) => {
-    const models = modelsByApiType[apiType]
-    const apiTypeName = apiTypeConfig[apiType as keyof typeof apiTypeConfig]?.name
-      || apiType.charAt(0).toUpperCase() + apiType.slice(1)
-
-    models.sort((a, b) => (a.orderNumber || 0) - (b.orderNumber || 0))
-
-    return {
-      type: 'group',
-      label: apiTypeName,
-      key: apiType,
-      children: models.map(optionFromModel),
-    }
-  })
-})
+const chatModelOptions = computed(() =>
+  groupEnabledModelsByProvider(data.value ?? []).map(group => ({
+    type: 'group',
+    label: group.label,
+    key: group.type,
+    children: group.models.map(optionFromModel),
+  })),
+)
 
 const defaultModel = computed(() => {
   if (!data?.value)

@@ -168,13 +168,5 @@ export const parseThinkingContent = (text: string): ThinkingParseResult => {
   return thinkingParser.parseText(text)
 }
 
-export const clearThinkingCache = (): void => {
-  thinkingParser.clearCache()
-}
-
-export const getThinkingCacheStats = () => {
-  return thinkingParser.getCacheStats()
-}
-
 // Backward compatibility - re-export types
 export type { ThinkingParseResult, ThinkingCacheEntry, ThinkingParserConfig } from './types/thinking'

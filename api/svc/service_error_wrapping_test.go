@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/swuecho/chat_backend/dto"
@@ -15,10 +14,7 @@ import (
 var testDB *sql.DB
 
 func TestMain(m *testing.M) {
-	db, cleanup := testutil.NewTestDB(m)
-	defer cleanup()
-	testDB = db
-	os.Exit(m.Run())
+	testutil.RunWithTestDB(m, func(db *sql.DB) { testDB = db })
 }
 
 // --- Service error wrapping tests ---

@@ -21,13 +21,6 @@ SELECT * FROM user_active_chat_session
 WHERE user_id = $1
 ORDER BY workspace_id NULLS FIRST, updated_at DESC;
 
--- name: DeleteUserActiveSession :exec
-DELETE FROM user_active_chat_session
-WHERE user_id = $1 AND (
-    (workspace_id IS NULL AND sqlc.narg('workspace_id')::int IS NULL) OR
-    (workspace_id = sqlc.narg('workspace_id')::int)
-);
-
 -- name: DeleteUserActiveSessionBySession :exec
 DELETE FROM user_active_chat_session
 WHERE user_id = $1 AND chat_session_uuid = $2 AND workspace_id IS NULL;

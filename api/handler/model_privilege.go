@@ -105,16 +105,3 @@ func (h *UserChatModelPrivilegeHandler) DeleteUserChatModelPrivilege(w http.Resp
 	}
 	return noContent(w)
 }
-
-func (h *UserChatModelPrivilegeHandler) ListUserChatModelPrivilegesByUserID(w http.ResponseWriter, r *http.Request) error {
-	userID, err := authenticatedUserID(r)
-	if err != nil {
-		return err
-	}
-
-	privileges, err := h.service.ListByUserID(r.Context(), userID)
-	if err != nil {
-		return dto.WrapError(err, "failed to list privileges for user")
-	}
-	return respondJSON(w, http.StatusOK, privileges)
-}

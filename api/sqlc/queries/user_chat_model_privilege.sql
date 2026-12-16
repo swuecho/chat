@@ -10,11 +10,6 @@ ORDER by au.last_login DESC;
 -- TODO add ratelimit
 -- LIMIT 1000
 
--- name: ListUserChatModelPrivilegesByUserID :many
-SELECT * FROM user_chat_model_privilege 
-WHERE user_id = $1
-ORDER BY id;
-
 -- name: CreateUserChatModelPrivilege :one
 INSERT INTO user_chat_model_privilege (user_id, chat_model_id, rate_limit, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5)

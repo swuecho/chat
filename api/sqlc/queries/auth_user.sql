@@ -1,6 +1,3 @@
--- name: GetAllAuthUsers :many
-SELECT * FROM auth_user ORDER BY id;
-
 -- name: GetAuthUserByID :one
 SELECT * FROM auth_user WHERE id = $1;
 
@@ -27,9 +24,6 @@ DELETE FROM auth_user WHERE email = $1;
 
 -- name: GetUserByEmail :one
 SELECT * FROM auth_user WHERE email = $1;
-
--- name: UpdateUserPassword :exec
-UPDATE auth_user SET "password" = $2 WHERE email = $1;
 
 -- name: GetTotalActiveUserCount :one
 SELECT COUNT(*) FROM auth_user WHERE is_active = true;

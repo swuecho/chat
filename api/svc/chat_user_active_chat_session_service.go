@@ -47,11 +47,6 @@ type GetActiveSessionQuery struct {
 	WorkspaceID *int32
 }
 
-type DeleteActiveSessionCommand struct {
-	UserID      int32
-	WorkspaceID *int32
-}
-
 func activeSessionFromRecord(record sqlc.UserActiveChatSession) ActiveSession {
 	var workspaceID *int32
 	if record.WorkspaceID.Valid {
@@ -211,21 +206,4 @@ func (s *UserActiveChatSessionService) GetAllActiveSessions(ctx context.Context,
 		result = append(result, activeSessionFromRecord(session))
 	}
 	return result, nil
-}
-
-// DeleteActiveSession deletes the active session for a user in a specific workspace (or global if workspaceID is nil)
-func (s *UserActiveChatSessionService) DeleteActiveSession(ctx context.Context, command DeleteActiveSessionCommand) error {
-	var workspaceParam sql.NullInt32
-	if command.WorkspaceID != nil {
-		workspaceParam = sql.NullInt32{Int32: *command.WorkspaceID, Valid: true}
-	}
-
-	err := s.q.DeleteUserActiveSession(ctx, sqlc.DeleteUserActiveSessionParams{
-		UserID:      command.UserID,
-		WorkspaceID: workspaceParam,
-	})
-	if err != nil {
-		return eris.Wrap(err, "failed to delete active session")
-	}
-	return nil
 }

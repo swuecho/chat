@@ -1,30 +1,19 @@
 <script lang='ts' setup>
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { NSpin, useDialog, useMessage } from 'naive-ui'
-import html2canvas from 'html2canvas'
+import { NSpin } from 'naive-ui'
 import { useQuery } from '@tanstack/vue-query'
 import Message from './components/Message/index.vue'
 import Header from './components/Header/index.vue'
 import { useCopyCode } from '@/hooks/useCopyCode'
-import { createChatSessionFromSnapshot, getChatSnapshot, listSessionComments } from '@/api/generated_client'
+import { useSnapshotActions } from '@/hooks/useSnapshotActions'
+import { getChatSnapshot, listSessionComments } from '@/api/generated_client'
 import { HoverButton, SvgIcon } from '@/components/common'
-import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { t } from '@/locales'
-import { genTempDownloadLink } from '@/utils/download'
-import { getCurrentDate } from '@/utils/date'
-import { useAuthStore, useSessionStore } from '@/store'
-
-const authStore = useAuthStore()
-const sessionStore = useSessionStore()
 
 const route = useRoute()
-const dialog = useDialog()
-const nui_msg = useMessage()
 
 useCopyCode()
 
-const { isMobile } = useBasicLayout()
 // session uuid
 const { uuid } = route.params as { uuid: string }
 
@@ -41,119 +30,7 @@ const { data: comments } = useQuery({
   queryFn: () => listSessionComments({ path: { sessionUUID: uuid } }),
 })
 
-function handleExport() {
-  const dialogBox = dialog.warning({
-    title: t('chat.exportImage'),
-    content: t('chat.exportImageConfirm'),
-    positiveText: t('common.yes'),
-    negativeText: t('common.no'),
-    onPositiveClick: async () => {
-      try {
-        dialogBox.loading = true
-        const ele = document.getElementById('image-wrapper')
-        const canvas = await html2canvas(ele as HTMLDivElement, {
-          useCORS: true,
-        })
-        const imgUrl = canvas.toDataURL('image/png')
-        const tempLink = genTempDownloadLink(imgUrl)
-        document.body.appendChild(tempLink)
-        tempLink.click()
-        document.body.removeChild(tempLink)
-        window.URL.revokeObjectURL(imgUrl)
-        dialogBox.loading = false
-        nui_msg.success(t('chat.exportSuccess'))
-        Promise.resolve()
-      }
-      catch {
-        nui_msg.error(t('chat.exportFailed'))
-      }
-      finally {
-        dialogBox.loading = false
-      }
-    },
-  })
-}
-function format_chat_md(chat: Chat.Message): string {
-  return `<sup><kbd><var>${chat.dateTime}</var></kbd></sup>:\n ${chat.text}`
-}
-
-const chatToMarkdown = () => {
-  try {
-    /*
-    uuid: string,
-    dateTime: string
-    text: string
-    inversion?: boolean
-    error?: boolean
-    loading?: boolean
-    isPrompt?: boolean
-    */
-    const markdown = conversation.value.map((chat: Chat.Message) => {
-      if (chat.isPrompt)
-        return `**system** ${format_chat_md(chat)}`
-      else if (chat.inversion)
-        return `**user** ${format_chat_md(chat)}`
-      else
-        return `**assistant** ${format_chat_md(chat)}`
-    }).join('\n\n----\n\n')
-    return markdown
-  }
-  catch (error) {
-    console.error(error)
-    throw error
-  }
-}
-
-function handleMarkdown() {
-  const dialogBox = dialog.warning({
-    title: t('chat.exportMD'),
-    content: t('chat.exportMDConfirm'),
-    positiveText: t('common.yes'),
-    negativeText: t('common.no'),
-    onPositiveClick: async () => {
-      try {
-        dialogBox.loading = true
-        const markdown = chatToMarkdown()
-        const ts = getCurrentDate()
-        const filename = `chat-${ts}.md`
-        const blob = new Blob([markdown], { type: 'text/plain;charset=utf-8' })
-        const url: string = URL.createObjectURL(blob)
-        const link: HTMLAnchorElement = document.createElement('a')
-        link.href = url
-        link.download = filename
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        dialogBox.loading = false
-        nui_msg.success(t('chat.exportSuccess'))
-        Promise.resolve()
-      }
-      catch {
-        nui_msg.error(t('chat.exportFailed'))
-      }
-      finally {
-        dialogBox.loading = false
-      }
-    },
-  })
-}
-
-async function handleChat() {
-  if (!authStore.getToken)
-    nui_msg.error(t('common.ask_user_register'))
-  window.open('/', '_blank')
-  const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
-  const session = sessionStore.getChatSessionByUuid(sessionUuid)
-  if (session)
-    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
-}
-
-const footerClass = computed(() => {
-  let classes = ['p-4']
-  if (isMobile.value)
-    classes = ['sticky', 'left-0', 'bottom-0', 'right-0', 'p-2', 'pr-3', 'overflow-hidden']
-  return classes
-})
+const { isMobile, handleExport, handleMarkdown, handleChat, footerClass } = useSnapshotActions(uuid, conversation)
 
 const scrollRef = ref<HTMLElement | null>(null)
 
@@ -161,17 +38,9 @@ function onScrollToTop() {
   const container = scrollRef.value
   if (!container)
     return
-
-  console.log('Current scroll position:', container.scrollTop)
-
-  // Try both methods for maximum compatibility
   container.scrollTo({ top: 0, behavior: 'smooth' })
+  // Force scroll in case smooth scrolling is blocked by browser
   container.scrollTop = 0
-
-  // Add a small timeout to check if it worked
-  setTimeout(() => {
-    console.log('New scroll position:', container.scrollTop)
-  }, 500)
 }
 </script>
 

@@ -65,46 +65,6 @@ func (q *Queries) DeleteAuthUser(ctx context.Context, email string) error {
 	return err
 }
 
-const getAllAuthUsers = `-- name: GetAllAuthUsers :many
-SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user ORDER BY id
-`
-
-func (q *Queries) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
-	rows, err := q.db.QueryContext(ctx, getAllAuthUsers)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []AuthUser
-	for rows.Next() {
-		var i AuthUser
-		if err := rows.Scan(
-			&i.ID,
-			&i.Password,
-			&i.LastLogin,
-			&i.IsSuperuser,
-			&i.Username,
-			&i.FirstName,
-			&i.LastName,
-			&i.Email,
-			&i.IsStaff,
-			&i.IsActive,
-			&i.DateJoined,
-			&i.IsApproved,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getAuthUserByEmail = `-- name: GetAuthUserByEmail :one
 SELECT id, password, last_login, is_superuser, username, first_name, last_name, email, is_staff, is_active, date_joined, is_approved FROM auth_user WHERE email = $1
 `
@@ -614,18 +574,4 @@ func (q *Queries) UpdateAuthUserRateLimitByEmail(ctx context.Context, arg Update
 	var rate_limit int32
 	err := row.Scan(&rate_limit)
 	return rate_limit, err
-}
-
-const updateUserPassword = `-- name: UpdateUserPassword :exec
-UPDATE auth_user SET "password" = $2 WHERE email = $1
-`
-
-type UpdateUserPasswordParams struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
-	_, err := q.db.ExecContext(ctx, updateUserPassword, arg.Email, arg.Password)
-	return err
 }

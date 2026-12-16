@@ -3,7 +3,6 @@ import { useWorkspaceStore } from '../workspace'
 import { toUpdateChatSessionPayload } from './payload'
 import { router } from '@/router'
 import {
-  createChatSession,
   createOrUpdateChatSession,
   createWorkspaceSession,
   deleteChatSession,
@@ -238,31 +237,6 @@ export const useSessionStore = defineStore('session-store', {
       }
       finally {
         this.isCreatingSession = false
-      }
-    },
-
-    async createLegacySession(session: Chat.Session) {
-      try {
-        await createChatSession({
-          body: {
-            uuid: session.uuid,
-            topic: session.title,
-            model: session.model ?? '',
-            defaultSystemPrompt: getDefaultSystemPrompt(),
-          },
-        })
-
-        // Refresh workspace sessions to get updated list from backend
-        const workspaceUuid = session.workspaceUuid
-        if (workspaceUuid)
-          await this.syncWorkspaceSessions(workspaceUuid)
-
-        await this.setActiveSession(workspaceUuid || null, session.uuid)
-        return session
-      }
-      catch (error) {
-        console.error('Failed to create legacy session:', error)
-        throw error
       }
     },
 
@@ -514,11 +488,6 @@ export const useSessionStore = defineStore('session-store', {
         allSessions.push(...sessions)
 
       return allSessions
-    },
-
-    // Legacy compatibility method - maps to createSessionInWorkspace
-    async addSession(session: Chat.Session) {
-      return await this.createSessionInWorkspace(session.title, session.workspaceUuid, session.model)
     },
 
     // Centralized session creation method for consistent behavior

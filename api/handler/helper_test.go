@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"os"
 	"testing"
 
 	"github.com/swuecho/chat_backend/requestctx"
@@ -13,10 +12,7 @@ import (
 var testDB *sql.DB
 
 func TestMain(m *testing.M) {
-	db, cleanup := testutil.NewTestDB(m)
-	defer cleanup()
-	testDB = db
-	os.Exit(m.Run())
+	testutil.RunWithTestDB(m, func(db *sql.DB) { testDB = db })
 }
 
 // getContextWithUser creates a background context with the given user ID.

@@ -56,11 +56,6 @@ export interface ThinkingRendererProps {
   onToggle?: (expanded: boolean) => void
 }
 
-export interface ThinkingRendererEmits {
-  toggle: [expanded: boolean]
-  copy: [content: string]
-}
-
 export interface UseThinkingContentOptions {
   defaultExpanded?: boolean
   enableCache?: boolean

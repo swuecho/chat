@@ -92,19 +92,6 @@ func (s *AuthUserService) GetAuthUserByID(ctx context.Context, id int32) (AuthUs
 	return AuthUser(auth_user), nil
 }
 
-// GetAllAuthUsers returns all authentication user records.
-func (s *AuthUserService) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
-	auth_users, err := s.q.GetAllAuthUsers(ctx)
-	if err != nil {
-		return nil, errors.New("failed to retrieve authentication users")
-	}
-	result := make([]AuthUser, len(auth_users))
-	for i, user := range auth_users {
-		result[i] = AuthUser(user)
-	}
-	return result, nil
-}
-
 func (s *AuthUserService) Authenticate(ctx context.Context, email, password string) (AuthUser, error) {
 	user, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
@@ -167,30 +154,9 @@ func (s *AuthUserService) UpdateAuthUserByEmail(ctx context.Context, input Updat
 	return UpdatedAuthUserByEmail(r), err
 }
 
-// GetUserByEmail wraps the raw query for handler use.
-func (s *AuthUserService) GetUserByEmail(ctx context.Context, email string) (AuthUser, error) {
-	r, err := s.q.GetUserByEmail(ctx, email)
-	return AuthUser(r), err
-}
-
-// UpdateUserPassword wraps the raw query for handler use.
-func (s *AuthUserService) UpdateUserPassword(ctx context.Context, email, password string) error {
-	return s.q.UpdateUserPassword(ctx, sqlc_queries.UpdateUserPasswordParams{Email: email, Password: password})
-}
-
 // UpdateAuthUserRateLimitByEmail wraps the raw query.
 func (s *AuthUserService) UpdateAuthUserRateLimitByEmail(ctx context.Context, email string, rateLimit int32) (int32, error) {
 	return s.q.UpdateAuthUserRateLimitByEmail(ctx, sqlc_queries.UpdateAuthUserRateLimitByEmailParams{Email: email, RateLimit: rateLimit})
-}
-
-// GetRateLimit wraps the raw query for handler use.
-func (s *AuthUserService) GetRateLimit(ctx context.Context, user_id int32) (int32, error) {
-	rate, err := s.q.GetRateLimit(ctx, user_id)
-	if err != nil {
-		return -1, errors.New("failed to get rate limit")
-
-	}
-	return rate, nil
 }
 
 // UserAnalysisData represents the complete user analysis response
@@ -377,12 +343,6 @@ func (s *AuthUserService) GetUserSessionHistory(ctx context.Context, query UserS
 	}
 
 	return sessionHistory, totalCount, nil
-}
-
-// IsUserApproved reports whether the user may make LLM requests.
-// Superusers are always approved.
-func (s *AuthUserService) IsUserApproved(ctx context.Context, userID int32) (bool, error) {
-	return s.q.IsUserApproved(ctx, userID)
 }
 
 // UpdateAuthUserApprovalByEmail approves or revokes a user's access to LLM requests.

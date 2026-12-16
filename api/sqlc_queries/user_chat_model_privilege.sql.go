@@ -10,6 +10,7 @@ import (
 )
 
 const createUserChatModelPrivilege = `-- name: CreateUserChatModelPrivilege :one
+
 INSERT INTO user_chat_model_privilege (user_id, chat_model_id, rate_limit, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5)
 RETURNING id, user_id, chat_model_id, rate_limit, created_at, updated_at, created_by, updated_by
@@ -23,6 +24,8 @@ type CreateUserChatModelPrivilegeParams struct {
 	UpdatedBy   int32 `json:"updatedBy"`
 }
 
+// TODO add ratelimit
+// LIMIT 1000
 func (q *Queries) CreateUserChatModelPrivilege(ctx context.Context, arg CreateUserChatModelPrivilegeParams) (UserChatModelPrivilege, error) {
 	row := q.db.QueryRowContext(ctx, createUserChatModelPrivilege,
 		arg.UserID,
@@ -60,47 +63,6 @@ SELECT id, user_id, chat_model_id, rate_limit, created_at, updated_at, created_b
 
 func (q *Queries) ListUserChatModelPrivileges(ctx context.Context) ([]UserChatModelPrivilege, error) {
 	rows, err := q.db.QueryContext(ctx, listUserChatModelPrivileges)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []UserChatModelPrivilege
-	for rows.Next() {
-		var i UserChatModelPrivilege
-		if err := rows.Scan(
-			&i.ID,
-			&i.UserID,
-			&i.ChatModelID,
-			&i.RateLimit,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CreatedBy,
-			&i.UpdatedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listUserChatModelPrivilegesByUserID = `-- name: ListUserChatModelPrivilegesByUserID :many
-
-SELECT id, user_id, chat_model_id, rate_limit, created_at, updated_at, created_by, updated_by FROM user_chat_model_privilege 
-WHERE user_id = $1
-ORDER BY id
-`
-
-// TODO add ratelimit
-// LIMIT 1000
-func (q *Queries) ListUserChatModelPrivilegesByUserID(ctx context.Context, userID int32) ([]UserChatModelPrivilege, error) {
-	rows, err := q.db.QueryContext(ctx, listUserChatModelPrivilegesByUserID, userID)
 	if err != nil {
 		return nil, err
 	}

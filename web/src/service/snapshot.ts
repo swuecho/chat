@@ -12,9 +12,9 @@ export function generateAPIHelper(uuid: string, apiToken: string, origin: string
   return `curl -X POST ${origin}/api/chatbot -H "Content-Type: application/json" -H "Authorization: Bearer ${apiToken}" -d '${JSON.stringify(data)}'`
 }
 
-export function getChatbotPosts(posts: SnapshotListItem[]) {
+function getPostLinks(posts: SnapshotListItem[], typ: 'chatbot' | 'snapshot') {
   return posts
-    .filter(post => post.typ === 'chatbot')
+    .filter(post => post.typ === typ)
     .map((post): Snapshot.PostLink => ({
       uuid: post.uuid,
       date: displayLocaleDate(post.createdAt),
@@ -22,17 +22,7 @@ export function getChatbotPosts(posts: SnapshotListItem[]) {
     }))
 }
 
-export function getSnapshotPosts(posts: SnapshotListItem[]) {
-  return posts
-    .filter(post => post.typ === 'snapshot')
-    .map((post): Snapshot.PostLink => ({
-      uuid: post.uuid,
-      date: displayLocaleDate(post.createdAt),
-      title: post.title,
-    }))
-}
-
-export function postsByYearMonthTransform(posts: Snapshot.PostLink[]) {
+function postsByYearMonthTransform(posts: Snapshot.PostLink[]) {
   const init: Record<string, Snapshot.PostLink[]> = {}
   return posts.reduce((acc, post) => {
     const yearMonth = formatYearMonth(new Date(post.date))
@@ -45,11 +35,9 @@ export function postsByYearMonthTransform(posts: Snapshot.PostLink[]) {
 }
 
 export function getSnapshotPostLinks(snapshots: SnapshotListItem[]): Record<string, Snapshot.PostLink[]> {
-  const snapshotPosts = getSnapshotPosts(snapshots)
-  return postsByYearMonthTransform(snapshotPosts)
+  return postsByYearMonthTransform(getPostLinks(snapshots, 'snapshot'))
 }
 
 export function getBotPostLinks(bots: SnapshotListItem[]): Record<string, Snapshot.PostLink[]> {
-  const chatbotPosts = getChatbotPosts(bots)
-  return postsByYearMonthTransform(chatbotPosts)
+  return postsByYearMonthTransform(getPostLinks(bots, 'chatbot'))
 }

@@ -10,24 +10,6 @@ import (
 	"database/sql"
 )
 
-const deleteUserActiveSession = `-- name: DeleteUserActiveSession :exec
-DELETE FROM user_active_chat_session
-WHERE user_id = $1 AND (
-    (workspace_id IS NULL AND $2::int IS NULL) OR
-    (workspace_id = $2::int)
-)
-`
-
-type DeleteUserActiveSessionParams struct {
-	UserID      int32         `json:"userId"`
-	WorkspaceID sql.NullInt32 `json:"workspaceId"`
-}
-
-func (q *Queries) DeleteUserActiveSession(ctx context.Context, arg DeleteUserActiveSessionParams) error {
-	_, err := q.db.ExecContext(ctx, deleteUserActiveSession, arg.UserID, arg.WorkspaceID)
-	return err
-}
-
 const deleteUserActiveSessionBySession = `-- name: DeleteUserActiveSessionBySession :exec
 DELETE FROM user_active_chat_session
 WHERE user_id = $1 AND chat_session_uuid = $2 AND workspace_id IS NULL
