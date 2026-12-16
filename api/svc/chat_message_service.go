@@ -179,14 +179,6 @@ func (s *ChatMessageService) GetLatestMessagesBySessionID(ctx context.Context, q
 	return chatMessagesFromRecords(msgs), nil
 }
 
-func (s *ChatMessageService) GetFirstMessageBySessionUUID(ctx context.Context, chatSessionUuid string) (ChatMessage, error) {
-	msg, err := s.q.GetFirstMessageBySessionUUID(ctx, chatSessionUuid)
-	if err != nil {
-		return ChatMessage{}, err
-	}
-	return chatMessageFromRecord(msg), nil
-}
-
 // GetChatMessageByUUID returns a chat message by ID.
 func (s *ChatMessageService) GetChatMessageByUUID(ctx context.Context, uuid string, userID int32) (ChatMessage, error) {
 	message, err := s.q.GetChatMessageByUUID(ctx, sqlc_queries.GetChatMessageByUUIDParams{Uuid: uuid, UserID: userID})

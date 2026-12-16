@@ -146,9 +146,8 @@ func TestCoreSessionAPIDoesNotExposeSQLCRecords(t *testing.T) {
 		"CreateChatSession": true, "GetChatSessionByID": true,
 		"UpdateChatSession": true, "GetAllChatSessions": true,
 		"GetChatSessionsByUserID": true, "GetChatSessionByUUID": true,
-		"UpdateChatSessionByUUID": true, "UpdateChatSessionTopicByUUID": true,
+		"UpdateChatSessionTopicByUUID":    true,
 		"CreateOrUpdateChatSessionByUUID": true, "UpdateSessionMaxLength": true,
-		"GetChatSessionByUUIDWithInActive": true,
 	}
 	files := token.NewFileSet()
 	file, err := parser.ParseFile(files, "chat_session_service.go", nil, 0)
@@ -341,9 +340,9 @@ func TestChatSessionServiceRemainsLifecycleFocused(t *testing.T) {
 		"CreateChatSession": true, "GetChatSessionByID": true, "UpdateChatSession": true,
 		"DeleteChatSession": true, "GetAllChatSessions": true, "GetChatSessionsByUserID": true,
 		"GetSimpleChatSessionsByUserID": true, "GetChatSessionByUUID": true,
-		"UpdateChatSessionByUUID": true, "UpdateChatSessionTopicByUUID": true,
+		"UpdateChatSessionTopicByUUID":    true,
 		"CreateOrUpdateChatSessionByUUID": true, "DeleteChatSessionByUUID": true,
-		"UpdateSessionMaxLength": true, "GetChatSessionByUUIDWithInActive": true,
+		"UpdateSessionMaxLength":    true,
 		"CreateSessionFromSnapshot": true, "GetOwnedChatSession": true,
 		"SaveSession": true,
 	}

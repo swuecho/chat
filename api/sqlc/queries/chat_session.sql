@@ -34,11 +34,6 @@ SELECT * FROM chat_session
 WHERE uuid = $1
 order by updated_at;
 
--- name: UpdateChatSessionByUUID :one
-UPDATE chat_session SET user_id = $2, topic = $3, updated_at = now()
-WHERE uuid = $1
-RETURNING *;
-
 -- name: CreateOrUpdateChatSessionByUUID :one
 INSERT INTO chat_session(uuid, user_id, topic, max_length, temperature, model, top_p, n, summarize_mode, workspace_id, explore_mode, artifact_enabled)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)

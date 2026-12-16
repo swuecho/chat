@@ -66,13 +66,6 @@ Where chat_message.id in
 )
 ORDER BY created_at;
 
--- name: GetFirstMessageBySessionUUID :one
-SELECT *
-FROM chat_message
-WHERE chat_session_uuid = $1 and is_deleted = false
-ORDER BY created_at 
-LIMIT 1;
-
 -- name: GetLastNChatMessages :many
 SELECT *
 FROM chat_message

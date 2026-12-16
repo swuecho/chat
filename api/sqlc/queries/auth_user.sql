@@ -1,6 +1,3 @@
--- name: GetAllAuthUsers :many
-SELECT * FROM auth_user ORDER BY id;
-
 -- name: GetAuthUserByID :one
 SELECT * FROM auth_user WHERE id = $1;
 

@@ -92,19 +92,6 @@ func (s *AuthUserService) GetAuthUserByID(ctx context.Context, id int32) (AuthUs
 	return AuthUser(auth_user), nil
 }
 
-// GetAllAuthUsers returns all authentication user records.
-func (s *AuthUserService) GetAllAuthUsers(ctx context.Context) ([]AuthUser, error) {
-	auth_users, err := s.q.GetAllAuthUsers(ctx)
-	if err != nil {
-		return nil, errors.New("failed to retrieve authentication users")
-	}
-	result := make([]AuthUser, len(auth_users))
-	for i, user := range auth_users {
-		result[i] = AuthUser(user)
-	}
-	return result, nil
-}
-
 func (s *AuthUserService) Authenticate(ctx context.Context, email, password string) (AuthUser, error) {
 	user, err := s.q.GetUserByEmail(ctx, email)
 	if err != nil {
@@ -356,12 +343,6 @@ func (s *AuthUserService) GetUserSessionHistory(ctx context.Context, query UserS
 	}
 
 	return sessionHistory, totalCount, nil
-}
-
-// IsUserApproved reports whether the user may make LLM requests.
-// Superusers are always approved.
-func (s *AuthUserService) IsUserApproved(ctx context.Context, userID int32) (bool, error) {
-	return s.q.IsUserApproved(ctx, userID)
 }
 
 // UpdateAuthUserApprovalByEmail approves or revokes a user's access to LLM requests.
