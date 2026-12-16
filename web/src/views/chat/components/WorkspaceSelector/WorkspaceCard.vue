@@ -49,7 +49,7 @@ const sessionCount = computed(() => {
 })
 
 const isActive = computed(() => {
-  return workspaceStore.activeWorkspace?.uuid === props.workspace.uuid
+  return workspaceStore.activeWorkspaceUuid === props.workspace.uuid
 })
 
 const dropdownOptions = computed((): DropdownOption[] => [

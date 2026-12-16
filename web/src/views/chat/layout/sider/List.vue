@@ -18,11 +18,11 @@ const authStore = useAuthStore()
 
 const dataSources = computed(() => {
   // If no active workspace, show sessions from all workspaces
-  if (!workspaceStore.activeWorkspace)
+  if (!workspaceStore.activeWorkspaceUuid)
     return sessionStore.getAllSessions()
 
   // Filter sessions by active workspace - show only sessions belonging to this workspace
-  const workspaceSessions = sessionStore.getSessionsByWorkspace(workspaceStore.activeWorkspace.uuid)
+  const workspaceSessions = sessionStore.getSessionsByWorkspace(workspaceStore.activeWorkspaceUuid)
   return workspaceSessions
 })
 const isLogined = computed(() => Boolean(authStore.token))

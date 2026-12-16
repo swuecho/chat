@@ -16,6 +16,13 @@ import WorkspaceCard from './WorkspaceCard.vue'
 import WorkspaceModal from './WorkspaceModal.vue'
 import { SvgIcon } from '@/components/common'
 import { useWorkspaceStore } from '@/store/modules/workspace'
+import {
+  useCreateWorkspaceMutation,
+  useDeleteWorkspaceMutation,
+  useReorderWorkspacesMutation,
+  useSetDefaultWorkspaceMutation,
+  useWorkspaces,
+} from '@/hooks/useWorkspaces'
 import { t } from '@/locales'
 
 interface Props {
@@ -46,7 +53,11 @@ const isVisible = computed({
   set: value => emit('update:visible', value),
 })
 
-const workspaces = computed(() => workspaceStore.workspaces)
+const { workspaces } = useWorkspaces()
+const createWorkspace = useCreateWorkspaceMutation()
+const deleteWorkspace = useDeleteWorkspaceMutation()
+const setDefaultWorkspace = useSetDefaultWorkspaceMutation()
+const reorderWorkspacesMutation = useReorderWorkspacesMutation()
 
 const filteredWorkspaces = computed(() => {
   if (!searchQuery.value.trim())
@@ -86,7 +97,7 @@ function handleDeleteWorkspace(workspace: Chat.Workspace) {
     negativeText: t('common.cancel'),
     async onPositiveClick() {
       try {
-        await workspaceStore.deleteWorkspace(workspace.uuid)
+        await deleteWorkspace.mutateAsync(workspace.uuid)
         message.success(t('workspace.deleted'))
       }
       catch (error) {
@@ -114,12 +125,12 @@ function duplicateName(workspace: Chat.Workspace): string {
 
 async function handleDuplicateWorkspace(workspace: Chat.Workspace) {
   try {
-    const duplicate = await workspaceStore.createWorkspace(
-      duplicateName(workspace),
-      workspace.description || '',
-      workspace.color,
-      workspace.icon,
-    )
+    const duplicate = await createWorkspace.mutateAsync({
+      name: duplicateName(workspace),
+      description: workspace.description || '',
+      color: workspace.color,
+      icon: workspace.icon,
+    })
     message.success(t('workspace.duplicateSuccess', { name: duplicate.name }))
   }
   catch (error) {
@@ -133,7 +144,7 @@ async function handleSetDefaultWorkspace(workspace: Chat.Workspace) {
     return
 
   try {
-    await workspaceStore.setDefaultWorkspace(workspace.uuid)
+    await setDefaultWorkspace.mutateAsync(workspace.uuid)
     message.success(t('workspace.defaultSuccess', { name: workspace.name }))
   }
   catch (error) {
@@ -230,7 +241,7 @@ async function reorderWorkspaces(fromIndex: number, toIndex: number) {
 
     console.log('📋 New order:', reorderedWorkspaces.map((w, i) => `${i}: ${w.name}`))
 
-    await workspaceStore.updateWorkspaceOrder(reorderedWorkspaces.map(w => w.uuid))
+    await reorderWorkspacesMutation.mutateAsync(reorderedWorkspaces.map(w => w.uuid))
 
     message.success(t('workspace.reorderSuccess'))
     console.log('✅ Workspace reordering completed')

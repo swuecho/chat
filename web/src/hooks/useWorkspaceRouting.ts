@@ -1,12 +1,14 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore, useWorkspaceStore } from '@/store'
+import { useWorkspaces } from '@/hooks/useWorkspaces'
 
 export function useWorkspaceRouting() {
   const router = useRouter()
   const route = useRoute()
   const sessionStore = useSessionStore()
   const workspaceStore = useWorkspaceStore()
+  const { defaultWorkspace } = useWorkspaces()
 
   // Get current workspace from URL
   const currentWorkspaceFromUrl = computed(() => {
@@ -29,14 +31,13 @@ export function useWorkspaceRouting() {
     const session = sessionStore.getChatSessionByUuid(sessionUuid)
 
     // Use session's workspace if available, otherwise use provided or active workspace
-    const targetWorkspace = session?.workspaceUuid || workspace || workspaceStore.getDefaultWorkspace?.uuid
+    const targetWorkspace = session?.workspaceUuid || workspace || defaultWorkspace.value?.uuid
 
     if (targetWorkspace)
       return `/#/workspace/${targetWorkspace}/chat/${sessionUuid}`
 
     // Fallback to default workspace if none found
-    const defaultWorkspace = workspaceStore.getDefaultWorkspace
-    return defaultWorkspace ? `/#/workspace/${defaultWorkspace.uuid}/chat/${sessionUuid}` : '/#/'
+    return defaultWorkspace.value ? `/#/workspace/${defaultWorkspace.value.uuid}/chat/${sessionUuid}` : '/#/'
   }
 
   // Generate workspace URL (without session)
@@ -50,7 +51,7 @@ export function useWorkspaceRouting() {
     const session = sessionStore.getChatSessionByUuid(sessionUuid)
 
     // Use session's workspace if available, otherwise use default workspace
-    const targetWorkspace = session?.workspaceUuid || workspace || workspaceStore.getDefaultWorkspace?.uuid
+    const targetWorkspace = session?.workspaceUuid || workspace || defaultWorkspace.value?.uuid
 
     if (targetWorkspace) {
       await router.push({
