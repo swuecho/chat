@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, h, ref, watch } from 'vue'
 import { NDropdown } from 'naive-ui'
 import { HoverButton, SvgIcon, UserAvatar } from '@/components/common'
-import { useAppStore, useAuthStore, useMessageStore, useSessionStore, useUserStore, useWorkspaceStore } from '@/store'
+import { useAppStore, useAuthStore, useUserStore } from '@/store'
 import { isAdmin } from '@/utils/jwt'
 import { t } from '@/locales'
 
@@ -10,9 +10,6 @@ const Setting = defineAsyncComponent(() => import('@/components/common/Setting/i
 
 const authStore = useAuthStore()
 const userStore = useUserStore()
-const messageStore = useMessageStore()
-const sessionStore = useSessionStore()
-const workspaceStore = useWorkspaceStore()
 const appStore = useAppStore()
 
 const show = ref(false)
@@ -20,11 +17,9 @@ const show = ref(false)
 const isAdminUser = computed(() => isAdmin(authStore.getToken ?? ''))
 
 function handleLogout() {
-  // clear all stores
+  // Removing the token also resets the query cache and chat stores (see store/resetClientState.ts).
   authStore.removeToken()
   userStore.resetUserInfo()
-  messageStore.clearAllMessages()
-  sessionStore.clearWorkspaceSessions(workspaceStore.activeWorkspace?.uuid || '')
 }
 
 function handleChangelang() {

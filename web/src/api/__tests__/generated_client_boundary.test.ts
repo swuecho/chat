@@ -46,7 +46,8 @@ describe('generated API client boundary', () => {
       const source = readFileSync(path, 'utf8')
       for (const match of source.matchAll(/['"]@\/api\/([^'"]+)['"]/g)) {
         const module = match[1]
-        if (module === 'generated_client' || behaviorAdapters.has(module))
+        // queryKeys holds vue-query cache keys only; it makes no requests.
+        if (module === 'generated_client' || module === 'queryKeys' || behaviorAdapters.has(module))
           continue
         // Auth refresh deliberately uses an isolated raw client to avoid a
         // dependency cycle through the authenticated singleton.

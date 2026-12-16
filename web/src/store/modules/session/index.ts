@@ -471,16 +471,6 @@ export const useSessionStore = defineStore('session-store', {
       }
     },
 
-    // Helper method to clear all sessions for a workspace
-    clearWorkspaceSessions(workspaceUuid: string) {
-      this.workspaceHistory[workspaceUuid] = []
-
-      // Clear active session if it was in this workspace
-      const activeSession = this.activeSession
-      if (activeSession && activeSession.workspaceUuid === workspaceUuid)
-        this.activeSessionUuid = null
-    },
-
     // Helper method to get all sessions across all workspaces
     getAllSessions() {
       const allSessions: Chat.Session[] = []
