@@ -59,7 +59,8 @@
       "populate_form": "Populate Form",
       "update_failed": "Update failed",
       "update_success": "Update success",
-      "url": "Request full URL"
+      "url": "Request full URL",
+      "copy_failed": "Copy failed"
     },
     "chat_model_name": "Model ID",
     "created": "Created",
@@ -134,7 +135,8 @@
     "tabs": {
       "conversation": "Preset",
       "history": "Answer"
-    }
+    },
+    "model": "Model"
   },
   "chat": {
     "adjustParameters": "Adjust parameters",
@@ -189,7 +191,10 @@
     "uploader_button": "Upload",
     "uploader_close": "Close",
     "uploader_help_text": "Supported file types: text, image, audio, video",
-    "uploader_title": "Upload File"
+    "uploader_title": "Upload File",
+    "backToTop": "Back to top",
+    "copySuccess": "Copied",
+    "snapshotFailed": "Failed to create snapshot"
   },
   "chat_snapshot": {
     "createChat": "Create chat",
@@ -208,6 +213,7 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "copy": "Copy",
+    "copyFailed": "Copy failed",
     "create": "Create",
     "delete": "Delete",
     "disabled": "Disabled",
@@ -232,6 +238,8 @@
     "success": "Operation succeeded",
     "unauthorizedTips": "Please sign up or login",
     "update": "Update",
+    "updateFailed": "Update failed",
+    "updateSuccess": "Update successful",
     "warning": "Warning",
     "wrong": "Something seems to have gone wrong. Please try again later.",
     "yes": "Yes"
@@ -370,5 +378,12 @@
     "diagramFailed": "Unable to render diagram",
     "invalidJson": "Invalid JSON",
     "unsupportedType": "This artifact type is not supported."
+  },
+  "validation": {
+    "email": "Please enter a valid email address",
+    "maxLength": "Maximum length is {max} characters",
+    "minLength": "Minimum length is {min} characters",
+    "required": "This field is required",
+    "url": "Please enter a valid URL"
   }
 }

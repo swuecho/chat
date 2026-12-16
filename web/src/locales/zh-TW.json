@@ -54,7 +54,13 @@
       "paste_json": "貼上 JSON 配置",
       "paste_json_placeholder": "在此處貼上您的模型配置 JSON...",
       "populate_form": "填充表單",
-      "url": "完整的URL請求"
+      "url": "完整的URL請求",
+      "copy_failed": "複製失敗",
+      "delete_failed": "刪除失敗",
+      "delete_success": "刪除成功",
+      "edit_model": "編輯模型",
+      "update_failed": "更新失敗",
+      "update_success": "更新成功"
     },
     "chat_model_name": "模型ID",
     "created": "建立時間",
@@ -129,7 +135,8 @@
     "tabs": {
       "conversation": "預設",
       "history": "紀錄"
-    }
+    },
+    "model": "模型"
   },
   "chat": {
     "adjustParameters": "調整參數",
@@ -184,7 +191,10 @@
     "uploader_button": "上傳",
     "uploader_close": "關閉",
     "uploader_help_text": "支援上傳檔案類型： text、image、audio、video",
-    "uploader_title": "上傳檔案"
+    "uploader_title": "上傳檔案",
+    "backToTop": "回到頂部",
+    "copySuccess": "複製成功",
+    "snapshotFailed": "建立快照失敗"
   },
   "chat_snapshot": {
     "createChat": "創建會話",
@@ -203,6 +213,7 @@
     "cancel": "取消",
     "confirm": "確認",
     "copy": "複製",
+    "copyFailed": "複製失敗",
     "create": "建立",
     "delete": "刪除",
     "disabled": "停用",
@@ -227,6 +238,8 @@
     "success": "操作成功",
     "unauthorizedTips": "請註冊或登錄",
     "update": "更新",
+    "updateFailed": "更新失敗",
+    "updateSuccess": "更新成功",
     "warning": "警告",
     "wrong": "好像出錯了，請稍後再試。",
     "yes": "是"
@@ -242,13 +255,19 @@
     "VALD_001": "無效請求",
     "VALD_004": "無效的電子郵件或密碼",
     "fail_to_get_rate_limit": "無法查詢模型對應的配額，請聯繫管理員開通",
+    "forbidden": "存取被拒絕，您沒有執行此操作的權限。",
     "gpt-4_over_limit": "gpt4 發送消息達到上限，請聯繫管理員開通，或增加額度",
     "invalidEmail": "電子郵件格式不正確",
     "invalidPassword": "密碼格式不正確，長度至少需為6位，應包含1個大寫字母、1個小寫字母、1個數字、1個特殊字符",
     "invalidRepwd": "重復密碼不一致",
+    "network": "網路連線錯誤，請檢查您的網路連線。",
+    "notFound": "找不到請求的資源。",
     "rateLimit": "發送消息數量已經達到上限，請聯繫管理員",
+    "serverError": "伺服器錯誤，我們正在處理。",
     "syncChatSession": "同步失敗，請稍後再試",
-    "token_length_exceed_limit": "總消息長度數量超過上限，請減少上下文數量、減少消息長度或者開啟新的會話"
+    "timeout": "請求逾時，請檢查您的網路連線後重試。",
+    "token_length_exceed_limit": "總消息長度數量超過上限，請減少上下文數量、減少消息長度或者開啟新的會話",
+    "unauthorized": "工作階段已過期，請重新登入。"
   },
   "prompt": {
     "add": "新增",
@@ -356,5 +375,12 @@
     "diagramFailed": "無法渲染圖表",
     "invalidJson": "JSON 格式無效",
     "unsupportedType": "不支援此 Artifact 類型。"
+  },
+  "validation": {
+    "email": "請輸入有效的電子郵件地址",
+    "maxLength": "最多 {max} 個字元",
+    "minLength": "至少 {min} 個字元",
+    "required": "此欄位為必填",
+    "url": "請輸入有效的網址"
   }
 }

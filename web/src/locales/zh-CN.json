@@ -31,7 +31,10 @@
     "unauthorizedTips": "请注册或者登录",
     "loginSuccess": "登录成功",
     "submit": "提交",
-    "submitting": "提交中..."
+    "submitting": "提交中...",
+    "copyFailed": "复制失败",
+    "updateFailed": "更新失败",
+    "updateSuccess": "更新成功"
   },
   "prompt": {
     "store": "提示词",
@@ -72,7 +75,8 @@
       "conversation": "预设",
       "history": "回答"
     },
-    "showCode": "生成API调用代码"
+    "showCode": "生成API调用代码",
+    "model": "模型"
   },
   "chat": {
     "alreadyInNewChat": "已经在新对话中",
@@ -127,7 +131,10 @@
     "uploader_help_text": "支持上传文件类型： text, image, audio, video",
     "commentPlaceholder": "请输入评论...",
     "commentSuccess": "评论添加成功",
-    "commentFailed": "评论添加失败"
+    "commentFailed": "评论添加失败",
+    "backToTop": "回到顶部",
+    "copySuccess": "复制成功",
+    "snapshotFailed": "创建快照失败"
   },
   "chat_snapshot": {
     "title": "会话集",
@@ -229,7 +236,13 @@
       "paste_json": "粘贴JSON配置",
       "paste_json_placeholder": "在此处粘贴您的模型配置JSON...",
       "populate_form": "填充表单",
-      "clear_form": "清空表单"
+      "clear_form": "清空表单",
+      "copy_failed": "复制失败",
+      "delete_failed": "删除失败",
+      "delete_success": "删除成功",
+      "edit_model": "编辑模型",
+      "update_failed": "更新失败",
+      "update_success": "更新成功"
     },
     "per_model_rate_limit": {
       "FullName": "姓名",
@@ -274,7 +287,13 @@
     "invalidRepwd": "重复密码不一致",
     "syncChatSession": "同步失败, 请稍后再试",
     "NotAuthorized": "请先登录",
-    "NotAdmin": "非管理员禁止访问"
+    "NotAdmin": "非管理员禁止访问",
+    "forbidden": "访问被拒绝，您没有执行此操作的权限。",
+    "network": "网络连接错误，请检查您的网络连接。",
+    "notFound": "未找到请求的资源。",
+    "serverError": "服务器错误，我们正在处理。",
+    "timeout": "请求超时，请检查您的网络连接后重试。",
+    "unauthorized": "会话已过期，请重新登录。"
   },
   "workspace": {
     "create": "创建工作区",
@@ -356,5 +375,12 @@
     "diagramFailed": "无法渲染图表",
     "invalidJson": "JSON 格式无效",
     "unsupportedType": "不支持此 Artifact 类型。"
+  },
+  "validation": {
+    "email": "请输入有效的电子邮件地址",
+    "maxLength": "最多 {max} 个字符",
+    "minLength": "至少 {min} 个字符",
+    "required": "此项为必填项",
+    "url": "请输入有效的网址"
   }
 }
