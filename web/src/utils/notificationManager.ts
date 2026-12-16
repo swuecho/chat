@@ -258,9 +258,6 @@ export function showPersistentNotification(message: string, type: 'error' | 'war
 }
 
 // Enhanced notification functions with better visual hierarchy
-export function showEnhancedSuccessNotification(title: string, message: string, options?: Omit<NotificationOptions, 'message' | 'type' | 'title' | 'enhanced'>): string {
-  return notificationManager.enhancedSuccess(title, message, options)
-}
 
 export function showEnhancedErrorNotification(title: string, message: string, options?: Omit<NotificationOptions, 'message' | 'type' | 'title' | 'enhanced'>): string {
   return notificationManager.enhancedError(title, message, options)
@@ -268,10 +265,6 @@ export function showEnhancedErrorNotification(title: string, message: string, op
 
 export function showEnhancedWarningNotification(title: string, message: string, options?: Omit<NotificationOptions, 'message' | 'type' | 'title' | 'enhanced'>): string {
   return notificationManager.enhancedWarning(title, message, options)
-}
-
-export function showEnhancedInfoNotification(title: string, message: string, options?: Omit<NotificationOptions, 'message' | 'type' | 'title' | 'enhanced'>): string {
-  return notificationManager.enhancedInfo(title, message, options)
 }
 
 export function clearAllNotifications(): void {

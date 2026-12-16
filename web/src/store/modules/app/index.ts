@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import type { AppState, Language, Theme } from './helper'
 import { getLocalSetting, setLocalSetting } from './helper'
-import { store } from '@/store'
 
 const langs: Language[] = ['zh-CN', 'en-US', 'zh-CN']
 
@@ -36,7 +35,3 @@ export const useAppStore = defineStore('app-store', {
     },
   },
 })
-
-export function useAppStoreWithOut() {
-  return useAppStore(store)
-}
