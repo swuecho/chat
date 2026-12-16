@@ -167,17 +167,6 @@ func (s *AuthUserService) UpdateAuthUserByEmail(ctx context.Context, input Updat
 	return UpdatedAuthUserByEmail(r), err
 }
 
-// GetUserByEmail wraps the raw query for handler use.
-func (s *AuthUserService) GetUserByEmail(ctx context.Context, email string) (AuthUser, error) {
-	r, err := s.q.GetUserByEmail(ctx, email)
-	return AuthUser(r), err
-}
-
-// UpdateUserPassword wraps the raw query for handler use.
-func (s *AuthUserService) UpdateUserPassword(ctx context.Context, email, password string) error {
-	return s.q.UpdateUserPassword(ctx, sqlc_queries.UpdateUserPasswordParams{Email: email, Password: password})
-}
-
 // UpdateAuthUserRateLimitByEmail wraps the raw query.
 func (s *AuthUserService) UpdateAuthUserRateLimitByEmail(ctx context.Context, email string, rateLimit int32) (int32, error) {
 	return s.q.UpdateAuthUserRateLimitByEmail(ctx, sqlc_queries.UpdateAuthUserRateLimitByEmailParams{Email: email, RateLimit: rateLimit})

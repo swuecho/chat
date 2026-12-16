@@ -615,17 +615,3 @@ func (q *Queries) UpdateAuthUserRateLimitByEmail(ctx context.Context, arg Update
 	err := row.Scan(&rate_limit)
 	return rate_limit, err
 }
-
-const updateUserPassword = `-- name: UpdateUserPassword :exec
-UPDATE auth_user SET "password" = $2 WHERE email = $1
-`
-
-type UpdateUserPasswordParams struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-}
-
-func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
-	_, err := q.db.ExecContext(ctx, updateUserPassword, arg.Email, arg.Password)
-	return err
-}

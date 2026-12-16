@@ -66,16 +66,3 @@ func ValidatePassword(password, hash string) bool {
 	computedHash := pbkdf2.Key([]byte(password), decodedSalt, hashIterations, keySize, sha256.New)
 	return subtle.ConstantTimeCompare(decodedHash, computedHash) == 1
 }
-
-func GenerateRandomPassword() (string, error) {
-	const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
-	password := make([]byte, 12)
-	_, err := rand.Read(password)
-	if err != nil {
-		return "", eris.Wrap(err, "failed to generate random password")
-	}
-	for i := 0; i < len(password); i++ {
-		password[i] = letters[int(password[i])%len(letters)]
-	}
-	return string(password), nil
-}
