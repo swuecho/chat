@@ -6,13 +6,14 @@ import { NButton, NButtonGroup, NLayoutSider, NTooltip } from 'naive-ui'
 import WorkspaceSelector from '../../components/WorkspaceSelector/index.vue'
 import List from './List.vue'
 import Footer from './Footer.vue'
-import { useAppStore, useSessionStore } from '@/store'
+import { useAppStore } from '@/store'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
 import { PromptStore, SvgIcon } from '@/components/common'
 
 const appStore = useAppStore()
-const sessionStore = useSessionStore()
+const { openNewSession } = useChatRoute()
 
 const { isMobile, isBigScreen } = useBasicLayout()
 const show = ref(false)
@@ -23,7 +24,7 @@ async function handleAdd() {
   const new_chat_text = t('chat.new')
 
   try {
-    await sessionStore.createNewSession(new_chat_text)
+    await openNewSession(new_chat_text)
     if (isMobile.value)
       appStore.setSiderCollapsed(true)
   }

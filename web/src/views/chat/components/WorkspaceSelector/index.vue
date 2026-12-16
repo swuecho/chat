@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { NDropdown, useMessage } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import WorkspaceModal from './WorkspaceModal.vue'
 import WorkspaceManagementModal from './WorkspaceManagementModal.vue'
 import { SvgIcon } from '@/components/common'
-import { useWorkspaceStore } from '@/store/modules/workspace'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 import { useWorkspaces } from '@/hooks/useWorkspaces'
 import { t } from '@/locales'
 
-const router = useRouter()
-
-const workspaceStore = useWorkspaceStore()
+const { goToWorkspace } = useChatRoute()
 const message = useMessage()
 
 const showCreateModal = ref(false)
@@ -54,23 +51,9 @@ async function handleDropdownSelect(key: string) {
     showManagementModal.value = true
   }
   else {
-    // Switch to selected workspace
-    console.log('🔄 Switching to workspace:', key)
+    // The chat view opens the workspace's remembered session.
     try {
-      console.log('🔄 Calling setActiveWorkspace...')
-      await workspaceStore.setActiveWorkspace(key)
-      console.log('✅ setActiveWorkspace completed')
-
-      // Get the active session tracked for this workspace to include in URL
-      const activeSession = workspaceStore.getActiveSessionForWorkspace(key)
-      const targetRoute = activeSession
-        ? `/workspace/${key}/chat/${activeSession}`
-        : `/workspace/${key}/chat`
-
-      console.log('🔄 Navigating to route:', targetRoute)
-      await router.push(targetRoute)
-      console.log('✅ Navigation completed')
-
+      await goToWorkspace(key)
       message.success('Workspace switched successfully')
     }
     catch (error) {
@@ -81,15 +64,7 @@ async function handleDropdownSelect(key: string) {
 }
 
 async function handleWorkspaceCreated(workspace: Chat.Workspace) {
-  await workspaceStore.setActiveWorkspace(workspace.uuid)
-
-  // Get the active session to include in URL
-  const activeSession = workspaceStore.getActiveSessionForWorkspace(workspace.uuid)
-  const targetRoute = activeSession
-    ? `/workspace/${workspace.uuid}/chat/${activeSession}`
-    : `/workspace/${workspace.uuid}/chat`
-
-  await router.push(targetRoute)
+  await goToWorkspace(workspace.uuid)
   message.success(`Created and switched to ${workspace.name}`)
 }
 

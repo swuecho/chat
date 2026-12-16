@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toUpdateChatSessionPayload } from '../../store/modules/session/payload'
+import { toUpdateChatSessionPayload } from '../../hooks/sessionPayload'
 
 describe('toUpdateChatSessionPayload', () => {
   it('maps the UI session to the strict writable API contract', () => {
