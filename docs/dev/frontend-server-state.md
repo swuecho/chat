@@ -129,9 +129,12 @@ export const workspaceKeys = {
 
 export const sessionKeys = {
   all: ['sessions'] as const,
+  list: () => ['sessions', 'list'] as const,                                                 // listChatSessions (every workspace)
   byWorkspace: (workspaceUuid: string) => ['sessions', 'workspace', workspaceUuid] as const, // listWorkspaceSessions
-  detail: (uuid: string) => ['sessions', 'detail', uuid] as const,                          // getChatSession
 }
+
+// There is no per-session query: getChatSession returns only topic, maxLength and
+// artifactEnabled, so a single session is read from whichever cached list holds it.
 
 export const messageKeys = {
   all: ['messages'] as const,
@@ -181,8 +184,8 @@ export function useChatRoute() {
 | set default workspace | `setDefaultWorkspace` | invalidate `workspaceKeys.list()` |
 | reorder workspaces | `updateWorkspaceOrder` ×N | optimistic `setQueryData` on the list in `onMutate`, roll back in `onError`, invalidate in `onSettled`. (A bulk reorder endpoint would be a separate backend change.) |
 | create session | `createWorkspaceSession` | `setQueryData` prepend to `sessionKeys.byWorkspace(ws)`, `setQueryData` `workspaceKeys.activeSessions()`, navigate |
-| rename session | `updateChatSessionTopic` | optimistic title in `byWorkspace(ws)` and `detail(uuid)` |
-| update session config (model, maxLength, flags) | `createOrUpdateChatSession` / `updateSessionMaxLength` | `setQueryData` `detail(uuid)` + list item from the response |
+| rename session | `updateChatSessionTopic` | optimistic title in every cached session list, rolled back on error |
+| update session config (model, maxLength, flags) | `createOrUpdateChatSession` / `updateSessionMaxLength` | optimistic patch of the item in every cached session list, rolled back on error |
 | delete session | `deleteChatSession` | remove from `byWorkspace(ws)`, `removeQueries(messageKeys.bySession(uuid))`, invalidate `activeSessions()`. If it was the route's session, `replace` to the workspace root |
 | send message / regenerate | `openChatStream` (SSE) | see §2.5 |
 | edit message text | `updateChatMessage` / `updateChatPrompt` | optimistic `setQueryData` in `messages(sessionUuid)` with rollback |
@@ -195,7 +198,7 @@ export function useChatRoute() {
 | upload / delete file | existing `useChatFiles` | unchanged (already invalidates its key) |
 | logout | — | `queryClient.clear()` + reset `chatUi` |
 
-The **title refresh** after an answer becomes one `invalidateQueries(sessionKeys.byWorkspace(ws))` at stream end, plus a bounded `refetchInterval` on that query (for example 2 s, at most 8 times) only while the session still has its placeholder title. That replaces the hand-written loop in `useConversationFlow.ts:36-62`.
+The **title refresh**: the server regenerates the title in the background after every successful answer, not only the first, so the client can't stop once a placeholder is gone. After a completed stream, `refreshSessionTitle` refetches `sessionKeys.byWorkspace(ws)` until the title changes, at most 8 times, 2 s apart. It writes only through the cache, and it is skipped when the answer failed.
 
 ### 2.5 Streaming into the cache
 
@@ -264,9 +267,9 @@ Each step is one PR that ships alone and leaves the app working. Stores shrink s
 ### Step 2: Session lists
 
 - `useWorkspaceSessionsQuery(ws)` (`sessionKeys.byWorkspace`). `sider/List.vue` reads it for the route's workspace only, so the `syncAllWorkspaceSessions` N-request loop goes away.
-- Session mutations (create/rename/update/delete) per §2.4. `isEdit` moves to `chatUi.editingSessionUuid`, which stops the PUT-on-toggle.
-- `Conversation.vue` and `SessionConfig.vue` read the session from `detail(uuid)` (seeded from the list with `initialData`) instead of `getChatSessionByUuid`.
-- Title refresh: invalidate at stream end + bounded `refetchInterval` (§2.4). `refreshSessionTitle` is deleted.
+- Session mutations (create/rename/update/delete) per §2.4. `isEdit` becomes a local `editingUuid` ref in `sider/List.vue` (only that component cares), which stops the PUT-on-toggle.
+- `Conversation.vue`, `SessionConfig.vue` and the other single-session readers use `useSession(uuid)`, which selects the session from its workspace's list, instead of `getChatSessionByUuid`. Cross-workspace features (`/` search, artifact gallery, workspace session counts) use one `sessionKeys.list()` request instead of N workspace lists.
+- Title refresh: a bounded refetch of the workspace list after a completed answer (§2.4), through the cache instead of the store.
 - `sessionStore.workspaceHistory` is deleted. `activeSessionUuid` and the switching flags stay for one more step.
 - Verify: type-check. E2E `03_chat_session.spec.ts`, `05_chat_session.spec.ts`, `07_set_session_max_len.spec.ts`, `08_session_config.spec.ts`, `11_workspace.spec.ts`. Manual: rename, delete the active session, title appears after the first answer.
 

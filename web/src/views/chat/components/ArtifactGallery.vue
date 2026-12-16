@@ -4,7 +4,8 @@ import { NBadge, NButton, NCard, NInput, NModal, NPagination, NSelect, NSpin, us
 import { Icon } from '@iconify/vue'
 import ArtifactViewer from './Message/ArtifactViewerBase.vue'
 import ArtifactEditor from './Message/ArtifactEditor.vue'
-import { useMessageStore, useSessionStore } from '@/store'
+import { useMessageStore } from '@/store'
+import { useAllSessionsQuery } from '@/hooks/useSessions'
 import { deleteArtifact as deleteArtifactRequest, duplicateArtifact as duplicateArtifactRequest, listArtifacts, updateArtifact } from '@/api/generated_client'
 import { useWorkspaceRouting } from '@/hooks/useWorkspaceRouting'
 import { t } from '@/locales'
@@ -28,7 +29,7 @@ const emit = defineEmits<{ close: [] }>()
 const message = useMessage()
 const dialog = useDialog()
 const messageStore = useMessageStore()
-const sessionStore = useSessionStore()
+const { data: allSessions } = useAllSessionsQuery()
 const { navigateToSession } = useWorkspaceRouting()
 
 const showFilters = ref(false)
@@ -69,7 +70,7 @@ const languageOptions = computed(() => [
 
 const sessionOptions = computed(() => [
   { label: t('artifact.allSessions'), value: '' },
-  ...sessionStore.getAllSessions().map(session => ({
+  ...(allSessions.value ?? []).map(session => ({
     label: session.title,
     value: session.uuid,
   })),

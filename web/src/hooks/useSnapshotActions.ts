@@ -6,6 +6,7 @@ import { createChatSessionFromSnapshot } from '@/api/generated_client'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
 import { useAuthStore, useSessionStore } from '@/store'
+import { findCachedSession, invalidateSessionLists } from '@/hooks/useSessions'
 import { getCurrentDate } from '@/utils/date'
 import { genTempDownloadLink } from '@/utils/download'
 
@@ -82,7 +83,8 @@ export function useSnapshotActions(uuid: string, conversation: Ref<Chat.Message[
       nui_msg.error(t('common.ask_user_register'))
     window.open('/', '_blank')
     const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
-    const session = sessionStore.getChatSessionByUuid(sessionUuid)
+    await invalidateSessionLists()
+    const session = findCachedSession(sessionUuid)
     if (session)
       sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
   }

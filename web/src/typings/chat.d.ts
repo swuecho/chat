@@ -31,7 +31,6 @@ declare namespace Chat {
   interface Session extends Partial<SessionTransport> {
     uuid: SessionTransport['uuid']
     title: string
-    isEdit: boolean
     maxLength?: number
     temperature?: number
     model?: string
@@ -54,7 +53,6 @@ declare namespace Chat {
     activeSession: ActiveSession
     workspaceActiveSessions: { [workspaceUuid: string]: string } // workspaceUuid -> sessionUuid
     workspaces: Workspace[]
-    workspaceHistory: { [workspaceUuid: string]: Session[] } // workspaceUuid -> Session[]
     chat: { [uuid: string]: Message[] }
   }
 

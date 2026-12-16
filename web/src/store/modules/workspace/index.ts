@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { router } from '@/router'
 import { listWorkspaceActiveSessions } from '@/api/generated_client'
 import { fetchWorkspaces, findWorkspace } from '@/hooks/useWorkspaces'
+import { fetchWorkspaceSessions } from '@/hooks/useSessions'
 import { useSessionStore } from '@/store/modules/session'
 import { t } from '@/locales'
 
@@ -44,8 +45,8 @@ export const useWorkspaceStore = defineStore('workspace-store', {
         await this.syncWorkspaceActiveSessions(urlWorkspaceUuid, urlSessionUuid)
 
         // Step 3: Load sessions only for the active workspace
-        const sessionStore = useSessionStore()
-        await sessionStore.syncActiveWorkspaceSessions()
+        if (this.activeWorkspaceUuid)
+          await fetchWorkspaceSessions(this.activeWorkspaceUuid)
 
         // Step 4: Ensure user has at least one session in the active workspace
         await this.ensureUserHasSession()
@@ -120,9 +121,9 @@ export const useWorkspaceStore = defineStore('workspace-store', {
     async ensureUserHasSession() {
       const sessionStore = useSessionStore()
 
-      // Check if user has any sessions
-      const allSessions = sessionStore.getAllSessions()
-      if (allSessions.length === 0) {
+      // Check if the active workspace has any sessions
+      const sessions = this.activeWorkspaceUuid ? await fetchWorkspaceSessions(this.activeWorkspaceUuid) : []
+      if (sessions.length === 0) {
         console.log('🔄 No sessions found for user, creating default session')
 
         // Ensure we have a default workspace
@@ -148,12 +149,8 @@ export const useWorkspaceStore = defineStore('workspace-store', {
 
       this.activeWorkspaceUuid = workspaceUuid
 
-      // Load sessions for this workspace if not already loaded
       const sessionStore = useSessionStore()
-      if (sessionStore.getSessionsByWorkspace(workspaceUuid).length === 0)
-        await sessionStore.syncWorkspaceSessions(workspaceUuid)
-
-      const sessions = sessionStore.getSessionsByWorkspace(workspaceUuid)
+      const sessions = await fetchWorkspaceSessions(workspaceUuid)
 
       // Restore the previously active session for this workspace if it is still valid
       const storedSessionUuid = this.workspaceActiveSessions[workspaceUuid]

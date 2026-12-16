@@ -11,8 +11,9 @@ export const workspaceKeys = {
 
 export const sessionKeys = {
   all: ['sessions'] as const,
+  // Every session the user has, across workspaces.
+  list: () => ['sessions', 'list'] as const,
   byWorkspace: (workspaceUuid: string) => ['sessions', 'workspace', workspaceUuid] as const,
-  detail: (uuid: string) => ['sessions', 'detail', uuid] as const,
 }
 
 export const messageKeys = {

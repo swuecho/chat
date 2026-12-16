@@ -10,7 +10,8 @@ import {
 } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import { SvgIcon } from '@/components/common'
-import { useSessionStore, useWorkspaceStore } from '@/store'
+import { useWorkspaceStore } from '@/store'
+import { useAllSessionsQuery } from '@/hooks/useSessions'
 import { t } from '@/locales'
 
 // Import h function for rendering icons in dropdown
@@ -32,7 +33,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<Emits>()
 
-const sessionStore = useSessionStore()
 const workspaceStore = useWorkspaceStore()
 const message = useMessage()
 
@@ -44,9 +44,9 @@ const getWorkspaceIconString = (iconValue: string) => {
   return `material-symbols:${iconValue}`
 }
 
-const sessionCount = computed(() => {
-  return sessionStore.getSessionsByWorkspace(props.workspace.uuid).length
-})
+const { data: allSessions } = useAllSessionsQuery()
+const sessionCount = computed(() =>
+  allSessions.value?.filter(session => session.workspaceUuid === props.workspace.uuid).length ?? 0)
 
 const isActive = computed(() => {
   return workspaceStore.activeWorkspaceUuid === props.workspace.uuid

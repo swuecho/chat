@@ -7,7 +7,8 @@ import { useValidation } from './useValidation'
 import { useChat } from '@/views/chat/hooks/useChat'
 import { nowISO } from '@/utils/date'
 import type { AnswerStreamEvent } from '@/utils/sse'
-import { useMessageStore, useSessionStore } from '@/store'
+import { useMessageStore } from '@/store'
+import { findCachedSession, refreshSessionTitle } from '@/hooks/useSessions'
 
 interface ChatMessage {
   uuid: string
@@ -30,36 +31,7 @@ export function useConversationFlow(
   const { streamChatResponse, processAnswerEvent } = useStreamHandling()
   const { handleApiError, showErrorNotification } = useErrorHandling()
   const { validateChatMessage } = useValidation()
-  const sessionStore = useSessionStore()
   const messageStore = useMessageStore()
-
-  async function refreshSessionTitle(sessionUuid: string): Promise<void> {
-    const session = sessionStore.getChatSessionByUuid(sessionUuid)
-    const workspaceUuid = session?.workspaceUuid
-
-    if (!workspaceUuid)
-      return
-
-    const maxAttempts = 8
-    const retryDelayMs = 2000
-    let lastSeenTitle = session.title
-
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      if (attempt > 0)
-        await new Promise(resolve => setTimeout(resolve, retryDelayMs))
-
-      await sessionStore.syncWorkspaceSessions(workspaceUuid)
-
-      const refreshedSession = sessionStore.getChatSessionByUuid(sessionUuid)
-      if (!refreshedSession?.title)
-        return
-
-      if (refreshedSession.title !== lastSeenTitle)
-        return
-
-      lastSeenTitle = refreshedSession.title
-    }
-  }
 
   function validateConversationInput(message: string): boolean {
     if (loading.value) {
@@ -233,12 +205,15 @@ export function useConversationFlow(
       loading.value = false
       abortController.value = null
 
-      void refreshSessionTitle(sessionUuid).catch((error) => {
-        console.error('Failed to refresh session title:', error)
-      })
+      // The server regenerates the title only after a successful answer.
+      if (streamCompleted) {
+        void refreshSessionTitle(sessionUuid).catch((error) => {
+          console.error('Failed to refresh session title:', error)
+        })
+      }
 
       // For sessions in exploreMode, set suggested questions loading state
-      const session = sessionStore.getChatSessionByUuid(sessionUuid)
+      const session = findCachedSession(sessionUuid)
       const responseMessage = getChatByUuidAndIndex(sessionUuid, responseIndex) || dataSources[responseIndex]
       if (session?.exploreMode && responseMessage && !responseMessage.inversion) {
         updateChatPartial(sessionUuid, responseIndex, {

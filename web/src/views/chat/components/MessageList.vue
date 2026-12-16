@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useDialog } from 'naive-ui'
 import { useErrorHandling } from '../composables/useErrorHandling'
 import Message from './Message/index.vue'
-import { useMessageStore, useSessionStore } from '@/store'
+import { useMessageStore } from '@/store'
+import { useSession } from '@/hooks/useSessions'
 import { useChat } from '@/views/chat/hooks/useChat'
 import { updateChatData } from '@/api/content'
 import { useCopyCode } from '@/views/chat/hooks/useCopyCode'
@@ -29,9 +30,8 @@ const { isMobile } = useBasicLayout()
 useCopyCode()
 
 const messageStore = useMessageStore()
-const sessionStore = useSessionStore()
 const dataSources = computed(() => messageStore.getChatSessionDataByUuid(props.sessionUuid))
-const chatSession = computed(() => sessionStore.getChatSessionByUuid(props.sessionUuid))
+const chatSession = useSession(() => props.sessionUuid)
 
 const shouldShowMessage = (_message: Chat.Message) => true
 const getDisplayText = (text: string) => text || ''
