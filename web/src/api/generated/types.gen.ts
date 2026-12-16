@@ -20,6 +20,12 @@ export type AnswerEvent = {
     message?: string;
 };
 
+export type BotRequest = {
+    message: string;
+    snapshot_uuid: string;
+    stream: boolean;
+};
+
 export type ChatInstructionResponse = {
     artifactInstruction: string;
 };
@@ -165,6 +171,21 @@ export type ActiveSessionRequest = {
     chatSessionUuid: string;
 };
 
+export type AdminCreatedUserHttpResponse = {
+    id: number;
+    password: string;
+    lastLogin: string;
+    isSuperuser: boolean;
+    username: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    isStaff: boolean;
+    isActive: boolean;
+    dateJoined: string;
+    isApproved: boolean;
+};
+
 export type ArtifactPageHttpResponse = {
     items: Array<{
         uuid: string;
@@ -215,6 +236,32 @@ export type BotAnswerHistoryPageResponse = {
     offset: number;
 };
 
+export type BotAnswerHistoryRecordResponse = {
+    id: number;
+    botUuid: string;
+    userId: number;
+    prompt: string;
+    answer: string;
+    model: string;
+    tokensUsed: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type BotAnswerHistoryResponse = {
+    id: number;
+    botUuid: string;
+    userId: number;
+    prompt: string;
+    answer: string;
+    model: string;
+    tokensUsed: number;
+    createdAt: string;
+    updatedAt: string;
+    userUsername: string;
+    userEmail: string;
+};
+
 export type ChatCommentResponse = {
     id: number;
     uuid: string;
@@ -225,6 +272,24 @@ export type ChatCommentResponse = {
     updatedAt: string;
     createdBy: number;
     updatedBy: number;
+};
+
+export type ChatMessageRequest = {
+    uuid: string;
+    chatSessionUuid: string;
+    role: string;
+    content: string;
+    reasoningContent: string;
+    model: string;
+    llmSummary: string;
+    tokenCount: number;
+    userId: number;
+    createdBy: number;
+    updatedBy: number;
+    score: number;
+    raw: unknown;
+    artifacts: unknown;
+    suggestedQuestions: unknown;
 };
 
 export type ChatModelHttpResponse = {
@@ -287,6 +352,24 @@ export type CreateApiKeyRequest = {
     name: string;
     expiresAt: string;
     requestsPerMinute: number;
+};
+
+export type CreateAuthUserRequest = {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    isStaff: boolean;
+    isSuperuser: boolean;
+};
+
+export type CreateBotAnswerHistoryRequest = {
+    botUuid: string;
+    prompt: string;
+    answer: string;
+    model: string;
+    tokensUsed: number;
 };
 
 export type CreateChatModelRequest = {
@@ -531,6 +614,11 @@ export type UpdateAuthUserRequest = {
     lastName: string;
 };
 
+export type UpdateBotAnswerHistoryRequest = {
+    answer: string;
+    tokensUsed: number;
+};
+
 export type UpdateBotModelRequest = {
     model: string;
 };
@@ -563,6 +651,12 @@ export type UpdateWorkspaceRequest = {
     description?: string;
     color?: string;
     icon?: string;
+};
+
+export type UpdatedUserHttpResponse = {
+    firstName: string;
+    lastName: string;
+    email: string;
 };
 
 export type UploadFileContractRequest = {
@@ -1085,6 +1179,31 @@ export type GetUserStatsResponses = {
 
 export type GetUserStatsResponse = GetUserStatsResponses[keyof GetUserStatsResponses];
 
+export type CreateAdminUserData = {
+    body: CreateAuthUserRequest;
+    path?: never;
+    query?: never;
+    url: '/api/admin/users';
+};
+
+export type CreateAdminUserErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type CreateAdminUserError = CreateAdminUserErrors[keyof CreateAdminUserErrors];
+
+export type CreateAdminUserResponses = {
+    /**
+     * Created
+     */
+    201: AdminCreatedUserHttpResponse;
+};
+
+export type CreateAdminUserResponse = CreateAdminUserResponses[keyof CreateAdminUserResponses];
+
 export type UpdateAdminUserData = {
     body: UpdateAuthUserRequest;
     path?: never;
@@ -1105,7 +1224,7 @@ export type UpdateAdminUserResponses = {
     /**
      * OK
      */
-    200: AuthUserHttpResponse;
+    200: UpdatedUserHttpResponse;
 };
 
 export type UpdateAdminUserResponse = UpdateAdminUserResponses[keyof UpdateAdminUserResponses];
@@ -1244,6 +1363,31 @@ export type RefreshAccessTokenResponses = {
 
 export type RefreshAccessTokenResponse = RefreshAccessTokenResponses[keyof RefreshAccessTokenResponses];
 
+export type CreateBotAnswerHistoryData = {
+    body: CreateBotAnswerHistoryRequest;
+    path?: never;
+    query?: never;
+    url: '/api/bot_answer_history';
+};
+
+export type CreateBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type CreateBotAnswerHistoryError = CreateBotAnswerHistoryErrors[keyof CreateBotAnswerHistoryErrors];
+
+export type CreateBotAnswerHistoryResponses = {
+    /**
+     * Created
+     */
+    201: BotAnswerHistoryRecordResponse;
+};
+
+export type CreateBotAnswerHistoryResponse = CreateBotAnswerHistoryResponses[keyof CreateBotAnswerHistoryResponses];
+
 export type ListBotAnswerHistoryData = {
     body?: never;
     path: {
@@ -1301,6 +1445,191 @@ export type CountBotAnswerHistoryResponses = {
 
 export type CountBotAnswerHistoryResponse = CountBotAnswerHistoryResponses[keyof CountBotAnswerHistoryResponses];
 
+export type ListLatestBotAnswerHistoryData = {
+    body?: never;
+    path: {
+        bot_uuid: string;
+    };
+    query?: {
+        limit?: number;
+    };
+    url: '/api/bot_answer_history/bot/{bot_uuid}/latest';
+};
+
+export type ListLatestBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type ListLatestBotAnswerHistoryError = ListLatestBotAnswerHistoryErrors[keyof ListLatestBotAnswerHistoryErrors];
+
+export type ListLatestBotAnswerHistoryResponses = {
+    /**
+     * OK
+     */
+    200: Array<{
+        id: number;
+        botUuid: string;
+        userId: number;
+        prompt: string;
+        answer: string;
+        model: string;
+        tokensUsed: number;
+        createdAt: string;
+        updatedAt: string;
+        userUsername: string;
+        userEmail: string;
+    }>;
+};
+
+export type ListLatestBotAnswerHistoryResponse = ListLatestBotAnswerHistoryResponses[keyof ListLatestBotAnswerHistoryResponses];
+
+export type ListUserBotAnswerHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Ignored; the authenticated user's history is used.
+         */
+        user_id: string;
+    };
+    query?: {
+        limit?: number;
+        offset?: number;
+    };
+    url: '/api/bot_answer_history/user/{user_id}';
+};
+
+export type ListUserBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type ListUserBotAnswerHistoryError = ListUserBotAnswerHistoryErrors[keyof ListUserBotAnswerHistoryErrors];
+
+export type ListUserBotAnswerHistoryResponses = {
+    /**
+     * OK
+     */
+    200: BotAnswerHistoryPageResponse;
+};
+
+export type ListUserBotAnswerHistoryResponse = ListUserBotAnswerHistoryResponses[keyof ListUserBotAnswerHistoryResponses];
+
+export type CountUserBotAnswerHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Ignored; the authenticated user's history is used.
+         */
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/bot_answer_history/user/{user_id}/count';
+};
+
+export type CountUserBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type CountUserBotAnswerHistoryError = CountUserBotAnswerHistoryErrors[keyof CountUserBotAnswerHistoryErrors];
+
+export type CountUserBotAnswerHistoryResponses = {
+    /**
+     * OK
+     */
+    200: CountHttpResponse;
+};
+
+export type CountUserBotAnswerHistoryResponse = CountUserBotAnswerHistoryResponses[keyof CountUserBotAnswerHistoryResponses];
+
+export type DeleteBotAnswerHistoryData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/bot_answer_history/{id}';
+};
+
+export type DeleteBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type DeleteBotAnswerHistoryError = DeleteBotAnswerHistoryErrors[keyof DeleteBotAnswerHistoryErrors];
+
+export type DeleteBotAnswerHistoryResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteBotAnswerHistoryResponse = DeleteBotAnswerHistoryResponses[keyof DeleteBotAnswerHistoryResponses];
+
+export type GetBotAnswerHistoryData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/bot_answer_history/{id}';
+};
+
+export type GetBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type GetBotAnswerHistoryError = GetBotAnswerHistoryErrors[keyof GetBotAnswerHistoryErrors];
+
+export type GetBotAnswerHistoryResponses = {
+    /**
+     * OK
+     */
+    200: BotAnswerHistoryResponse;
+};
+
+export type GetBotAnswerHistoryResponse = GetBotAnswerHistoryResponses[keyof GetBotAnswerHistoryResponses];
+
+export type UpdateBotAnswerHistoryData = {
+    body: UpdateBotAnswerHistoryRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/bot_answer_history/{id}';
+};
+
+export type UpdateBotAnswerHistoryErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type UpdateBotAnswerHistoryError = UpdateBotAnswerHistoryErrors[keyof UpdateBotAnswerHistoryErrors];
+
+export type UpdateBotAnswerHistoryResponses = {
+    /**
+     * OK
+     */
+    200: BotAnswerHistoryRecordResponse;
+};
+
+export type UpdateBotAnswerHistoryResponse = UpdateBotAnswerHistoryResponses[keyof UpdateBotAnswerHistoryResponses];
+
 export type ListChatFilesData = {
     body?: never;
     path: {
@@ -1355,6 +1684,156 @@ export type GetChatInstructionsResponses = {
 };
 
 export type GetChatInstructionsResponse = GetChatInstructionsResponses[keyof GetChatInstructionsResponses];
+
+export type ListChatMessagesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat_messages';
+};
+
+export type ListChatMessagesErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type ListChatMessagesError = ListChatMessagesErrors[keyof ListChatMessagesErrors];
+
+export type ListChatMessagesResponses = {
+    /**
+     * OK
+     */
+    200: Array<{
+        id: number;
+        uuid: string;
+        chatSessionUuid: string;
+        role: string;
+        content: string;
+        reasoningContent: string;
+        model: string;
+        llmSummary: string;
+        score: number;
+        userId: number;
+        createdAt: string;
+        updatedAt: string;
+        createdBy: number;
+        updatedBy: number;
+        isDeleted: boolean;
+        isPin: boolean;
+        tokenCount: number;
+        raw: unknown;
+        artifacts: unknown;
+        suggestedQuestions: unknown;
+    }>;
+};
+
+export type ListChatMessagesResponse = ListChatMessagesResponses[keyof ListChatMessagesResponses];
+
+export type CreateChatMessageData = {
+    body: ChatMessageRequest;
+    path?: never;
+    query?: never;
+    url: '/api/chat_messages';
+};
+
+export type CreateChatMessageErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type CreateChatMessageError = CreateChatMessageErrors[keyof CreateChatMessageErrors];
+
+export type CreateChatMessageResponses = {
+    /**
+     * Created
+     */
+    201: MessageHttpResponse;
+};
+
+export type CreateChatMessageResponse = CreateChatMessageResponses[keyof CreateChatMessageResponses];
+
+export type DeleteChatMessageByIdData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_messages/{id}';
+};
+
+export type DeleteChatMessageByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type DeleteChatMessageByIdError = DeleteChatMessageByIdErrors[keyof DeleteChatMessageByIdErrors];
+
+export type DeleteChatMessageByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetChatMessageByIdData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_messages/{id}';
+};
+
+export type GetChatMessageByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type GetChatMessageByIdError = GetChatMessageByIdErrors[keyof GetChatMessageByIdErrors];
+
+export type GetChatMessageByIdResponses = {
+    /**
+     * OK
+     */
+    200: MessageHttpResponse;
+};
+
+export type GetChatMessageByIdResponse = GetChatMessageByIdResponses[keyof GetChatMessageByIdResponses];
+
+export type UpdateChatMessageByIdData = {
+    body: ChatMessageRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_messages/{id}';
+};
+
+export type UpdateChatMessageByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type UpdateChatMessageByIdError = UpdateChatMessageByIdErrors[keyof UpdateChatMessageByIdErrors];
+
+export type UpdateChatMessageByIdResponses = {
+    /**
+     * OK
+     */
+    200: MessageHttpResponse;
+};
+
+export type UpdateChatMessageByIdResponse = UpdateChatMessageByIdResponses[keyof UpdateChatMessageByIdResponses];
 
 export type ListChatModelsData = {
     body?: never;
@@ -1628,6 +2107,45 @@ export type UpdateChatModelResponses = {
 
 export type UpdateChatModelResponse = UpdateChatModelResponses[keyof UpdateChatModelResponses];
 
+export type ListChatPromptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat_prompts';
+};
+
+export type ListChatPromptsErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type ListChatPromptsError = ListChatPromptsErrors[keyof ListChatPromptsErrors];
+
+export type ListChatPromptsResponses = {
+    /**
+     * OK
+     */
+    200: Array<{
+        id: number;
+        uuid: string;
+        chatSessionUuid: string;
+        role: string;
+        content: string;
+        score: number;
+        userId: number;
+        createdAt: string;
+        updatedAt: string;
+        createdBy: number;
+        updatedBy: number;
+        isDeleted: boolean;
+        tokenCount: number;
+    }>;
+};
+
+export type ListChatPromptsResponse = ListChatPromptsResponses[keyof ListChatPromptsResponses];
+
 export type CreateChatPromptData = {
     body: ChatPromptRequest;
     path?: never;
@@ -1646,12 +2164,134 @@ export type CreateChatPromptError = CreateChatPromptErrors[keyof CreateChatPromp
 
 export type CreateChatPromptResponses = {
     /**
+     * OK
+     */
+    200: PromptHttpResponse;
+    /**
      * Created
      */
     201: PromptHttpResponse;
 };
 
 export type CreateChatPromptResponse = CreateChatPromptResponses[keyof CreateChatPromptResponses];
+
+export type ListUserChatPromptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/chat_prompts/users';
+};
+
+export type ListUserChatPromptsErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type ListUserChatPromptsError = ListUserChatPromptsErrors[keyof ListUserChatPromptsErrors];
+
+export type ListUserChatPromptsResponses = {
+    /**
+     * OK
+     */
+    200: Array<{
+        id: number;
+        uuid: string;
+        chatSessionUuid: string;
+        role: string;
+        content: string;
+        score: number;
+        userId: number;
+        createdAt: string;
+        updatedAt: string;
+        createdBy: number;
+        updatedBy: number;
+        isDeleted: boolean;
+        tokenCount: number;
+    }>;
+};
+
+export type ListUserChatPromptsResponse = ListUserChatPromptsResponses[keyof ListUserChatPromptsResponses];
+
+export type DeleteChatPromptByIdData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_prompts/{id}';
+};
+
+export type DeleteChatPromptByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type DeleteChatPromptByIdError = DeleteChatPromptByIdErrors[keyof DeleteChatPromptByIdErrors];
+
+export type DeleteChatPromptByIdResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetChatPromptByIdData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_prompts/{id}';
+};
+
+export type GetChatPromptByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type GetChatPromptByIdError = GetChatPromptByIdErrors[keyof GetChatPromptByIdErrors];
+
+export type GetChatPromptByIdResponses = {
+    /**
+     * OK
+     */
+    200: PromptHttpResponse;
+};
+
+export type GetChatPromptByIdResponse = GetChatPromptByIdResponses[keyof GetChatPromptByIdResponses];
+
+export type UpdateChatPromptByIdData = {
+    body: ChatPromptRequest;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/chat_prompts/{id}';
+};
+
+export type UpdateChatPromptByIdErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type UpdateChatPromptByIdError = UpdateChatPromptByIdErrors[keyof UpdateChatPromptByIdErrors];
+
+export type UpdateChatPromptByIdResponses = {
+    /**
+     * OK
+     */
+    200: PromptHttpResponse;
+};
+
+export type UpdateChatPromptByIdResponse = UpdateChatPromptByIdResponses[keyof UpdateChatPromptByIdResponses];
 
 export type ListChatSessionsData = {
     body?: never;
@@ -1714,6 +2354,31 @@ export type StreamChatResponses = {
 };
 
 export type StreamChatResponse = StreamChatResponses[keyof StreamChatResponses];
+
+export type StreamChatBotData = {
+    body: BotRequest;
+    path?: never;
+    query?: never;
+    url: '/api/chatbot';
+};
+
+export type StreamChatBotErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type StreamChatBotError = StreamChatBotErrors[keyof StreamChatBotErrors];
+
+export type StreamChatBotResponses = {
+    /**
+     * OK
+     */
+    200: AnswerEvent;
+};
+
+export type StreamChatBotResponse = StreamChatBotResponses[keyof StreamChatBotResponses];
 
 export type DeleteChatFileData = {
     body?: never;
@@ -1916,6 +2581,61 @@ export type UploadChatFileResponses = {
 };
 
 export type UploadChatFileResponse = UploadChatFileResponses[keyof UploadChatFileResponses];
+
+export type GetCurrentUserData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/users';
+};
+
+export type GetCurrentUserErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type GetCurrentUserError = GetCurrentUserErrors[keyof GetCurrentUserErrors];
+
+export type GetCurrentUserResponses = {
+    /**
+     * OK
+     */
+    200: AuthUserHttpResponse;
+};
+
+export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
+
+export type UpdateCurrentUserData = {
+    body: UpdateAuthUserRequest;
+    path: {
+        /**
+         * Ignored; the authenticated user is updated.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/users/{id}';
+};
+
+export type UpdateCurrentUserErrors = {
+    /**
+     * API error
+     */
+    default: ApiError;
+};
+
+export type UpdateCurrentUserError = UpdateCurrentUserErrors[keyof UpdateCurrentUserErrors];
+
+export type UpdateCurrentUserResponses = {
+    /**
+     * OK
+     */
+    200: UpdatedUserHttpResponse;
+};
+
+export type UpdateCurrentUserResponse = UpdateCurrentUserResponses[keyof UpdateCurrentUserResponses];
 
 export type CreateChatBotData = {
     body?: never;

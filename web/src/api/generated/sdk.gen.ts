@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AutoMigrateLegacySessionsData, AutoMigrateLegacySessionsErrors, AutoMigrateLegacySessionsResponses, CountBotAnswerHistoryData, CountBotAnswerHistoryErrors, CountBotAnswerHistoryResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateChatBotData, CreateChatBotErrors, CreateChatBotResponses, CreateChatCommentData, CreateChatCommentErrors, CreateChatCommentResponses, CreateChatModelData, CreateChatModelErrors, CreateChatModelResponses, CreateChatPromptData, CreateChatPromptErrors, CreateChatPromptResponses, CreateChatSessionData, CreateChatSessionErrors, CreateChatSessionFromSnapshotData, CreateChatSessionFromSnapshotErrors, CreateChatSessionFromSnapshotResponses, CreateChatSessionResponses, CreateChatSnapshotData, CreateChatSnapshotErrors, CreateChatSnapshotResponses, CreateLongLivedTokenData, CreateLongLivedTokenErrors, CreateLongLivedTokenResponses, CreateOrUpdateChatSessionData, CreateOrUpdateChatSessionErrors, CreateOrUpdateChatSessionResponses, CreateUserChatModelPrivilegeData, CreateUserChatModelPrivilegeErrors, CreateUserChatModelPrivilegeResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, CreateWorkspaceSessionData, CreateWorkspaceSessionErrors, CreateWorkspaceSessionResponses, DeleteArtifactData, DeleteArtifactErrors, DeleteArtifactResponses, DeleteChatFileData, DeleteChatFileErrors, DeleteChatFileResponses, DeleteChatHistoryData, DeleteChatHistoryErrors, DeleteChatHistoryResponses, DeleteChatMessageData, DeleteChatMessageErrors, DeleteChatMessageResponses, DeleteChatModelData, DeleteChatModelErrors, DeleteChatModelResponses, DeleteChatPromptData, DeleteChatPromptErrors, DeleteChatPromptResponses, DeleteChatSessionData, DeleteChatSessionErrors, DeleteChatSessionResponses, DeleteChatSnapshotData, DeleteChatSnapshotErrors, DeleteChatSnapshotResponses, DeleteUserChatModelPrivilegeData, DeleteUserChatModelPrivilegeErrors, DeleteUserChatModelPrivilegeResponses, DeleteWorkspaceData, DeleteWorkspaceErrors, DeleteWorkspaceResponses, DownloadChatFileData, DownloadChatFileErrors, DownloadChatFileResponses, DuplicateArtifactData, DuplicateArtifactErrors, DuplicateArtifactResponses, EnsureDefaultWorkspaceData, EnsureDefaultWorkspaceErrors, EnsureDefaultWorkspaceResponses, GenerateMessageSuggestionsData, GenerateMessageSuggestionsErrors, GenerateMessageSuggestionsResponses, GetActiveChatSessionData, GetActiveChatSessionErrors, GetActiveChatSessionResponses, GetAdminSessionMessagesData, GetAdminSessionMessagesErrors, GetAdminSessionMessagesResponses, GetApiKeyRequestData, GetApiKeyRequestErrors, GetApiKeyRequestResponses, GetApiKeyUsageData, GetApiKeyUsageErrors, GetApiKeyUsageResponses, GetChatHistoryData, GetChatHistoryErrors, GetChatHistoryResponses, GetChatInstructionsData, GetChatInstructionsErrors, GetChatInstructionsResponses, GetChatMessageData, GetChatMessageErrors, GetChatMessageResponses, GetChatModelData, GetChatModelErrors, GetChatModelResponses, GetChatSessionData, GetChatSessionErrors, GetChatSessionResponses, GetChatSnapshotData, GetChatSnapshotErrors, GetChatSnapshotResponses, GetDefaultChatModelData, GetDefaultChatModelErrors, GetDefaultChatModelResponses, GetSuggestionChatModelData, GetSuggestionChatModelErrors, GetSuggestionChatModelResponses, GetTitleChatModelData, GetTitleChatModelErrors, GetTitleChatModelResponses, GetUserAnalysisData, GetUserAnalysisErrors, GetUserAnalysisResponses, GetUserSessionHistoryData, GetUserSessionHistoryErrors, GetUserSessionHistoryResponses, GetUserStatsData, GetUserStatsErrors, GetUserStatsResponses, GetWorkspaceActiveSessionData, GetWorkspaceActiveSessionErrors, GetWorkspaceActiveSessionResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListApiKeyRequestsData, ListApiKeyRequestsErrors, ListApiKeyRequestsResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListArtifactsData, ListArtifactsErrors, ListArtifactsResponses, ListBotAnswerHistoryData, ListBotAnswerHistoryErrors, ListBotAnswerHistoryResponses, ListChatFilesData, ListChatFilesErrors, ListChatFilesResponses, ListChatModelsData, ListChatModelsErrors, ListChatModelsResponses, ListChatSessionsData, ListChatSessionsErrors, ListChatSessionsResponses, ListChatSnapshotsData, ListChatSnapshotsErrors, ListChatSnapshotsResponses, ListMessageCommentsData, ListMessageCommentsErrors, ListMessageCommentsResponses, ListSessionCommentsData, ListSessionCommentsErrors, ListSessionCommentsResponses, ListUserChatModelPrivilegesData, ListUserChatModelPrivilegesErrors, ListUserChatModelPrivilegesResponses, ListWorkspaceActiveSessionsData, ListWorkspaceActiveSessionsErrors, ListWorkspaceActiveSessionsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspaceSessionsData, ListWorkspaceSessionsErrors, ListWorkspaceSessionsResponses, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RefreshAccessTokenData, RefreshAccessTokenErrors, RefreshAccessTokenResponses, RevokeApiKeyData, RevokeApiKeyErrors, RevokeApiKeyResponses, SearchChatSnapshotsData, SearchChatSnapshotsErrors, SearchChatSnapshotsResponses, SetActiveChatSessionData, SetActiveChatSessionErrors, SetActiveChatSessionResponses, SetDefaultWorkspaceData, SetDefaultWorkspaceErrors, SetDefaultWorkspaceResponses, SetSuggestionChatModelData, SetSuggestionChatModelErrors, SetSuggestionChatModelResponses, SetTitleChatModelData, SetTitleChatModelErrors, SetTitleChatModelResponses, SetWorkspaceActiveSessionData, SetWorkspaceActiveSessionErrors, SetWorkspaceActiveSessionResponses, SignUpData, SignUpErrors, SignUpResponses, StreamChatData, StreamChatErrors, StreamChatResponse, StreamChatResponses, TextToSpeechData, TextToSpeechErrors, TextToSpeechResponses, UpdateAdminUserData, UpdateAdminUserErrors, UpdateAdminUserResponses, UpdateArtifactData, UpdateArtifactErrors, UpdateArtifactResponses, UpdateChatBotModelData, UpdateChatBotModelErrors, UpdateChatBotModelResponses, UpdateChatBotSettingsData, UpdateChatBotSettingsErrors, UpdateChatBotSettingsResponses, UpdateChatMessageData, UpdateChatMessageErrors, UpdateChatMessageResponses, UpdateChatModelData, UpdateChatModelErrors, UpdateChatModelResponses, UpdateChatPromptData, UpdateChatPromptErrors, UpdateChatPromptResponses, UpdateChatSessionTopicData, UpdateChatSessionTopicErrors, UpdateChatSessionTopicResponses, UpdateChatSnapshotData, UpdateChatSnapshotErrors, UpdateChatSnapshotResponses, UpdateSessionMaxLengthData, UpdateSessionMaxLengthErrors, UpdateSessionMaxLengthResponses, UpdateUserApprovalData, UpdateUserApprovalErrors, UpdateUserApprovalResponses, UpdateUserChatModelPrivilegeData, UpdateUserChatModelPrivilegeErrors, UpdateUserChatModelPrivilegeResponses, UpdateUserRateLimitData, UpdateUserRateLimitErrors, UpdateUserRateLimitResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceOrderData, UpdateWorkspaceOrderErrors, UpdateWorkspaceOrderResponses, UpdateWorkspaceResponses, UploadChatFileData, UploadChatFileErrors, UploadChatFileResponses } from './types.gen';
+import type { AutoMigrateLegacySessionsData, AutoMigrateLegacySessionsErrors, AutoMigrateLegacySessionsResponses, CountBotAnswerHistoryData, CountBotAnswerHistoryErrors, CountBotAnswerHistoryResponses, CountUserBotAnswerHistoryData, CountUserBotAnswerHistoryErrors, CountUserBotAnswerHistoryResponses, CreateAdminUserData, CreateAdminUserErrors, CreateAdminUserResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateBotAnswerHistoryData, CreateBotAnswerHistoryErrors, CreateBotAnswerHistoryResponses, CreateChatBotData, CreateChatBotErrors, CreateChatBotResponses, CreateChatCommentData, CreateChatCommentErrors, CreateChatCommentResponses, CreateChatMessageData, CreateChatMessageErrors, CreateChatMessageResponses, CreateChatModelData, CreateChatModelErrors, CreateChatModelResponses, CreateChatPromptData, CreateChatPromptErrors, CreateChatPromptResponses, CreateChatSessionData, CreateChatSessionErrors, CreateChatSessionFromSnapshotData, CreateChatSessionFromSnapshotErrors, CreateChatSessionFromSnapshotResponses, CreateChatSessionResponses, CreateChatSnapshotData, CreateChatSnapshotErrors, CreateChatSnapshotResponses, CreateLongLivedTokenData, CreateLongLivedTokenErrors, CreateLongLivedTokenResponses, CreateOrUpdateChatSessionData, CreateOrUpdateChatSessionErrors, CreateOrUpdateChatSessionResponses, CreateUserChatModelPrivilegeData, CreateUserChatModelPrivilegeErrors, CreateUserChatModelPrivilegeResponses, CreateWorkspaceData, CreateWorkspaceErrors, CreateWorkspaceResponses, CreateWorkspaceSessionData, CreateWorkspaceSessionErrors, CreateWorkspaceSessionResponses, DeleteArtifactData, DeleteArtifactErrors, DeleteArtifactResponses, DeleteBotAnswerHistoryData, DeleteBotAnswerHistoryErrors, DeleteBotAnswerHistoryResponses, DeleteChatFileData, DeleteChatFileErrors, DeleteChatFileResponses, DeleteChatHistoryData, DeleteChatHistoryErrors, DeleteChatHistoryResponses, DeleteChatMessageByIdData, DeleteChatMessageByIdErrors, DeleteChatMessageByIdResponses, DeleteChatMessageData, DeleteChatMessageErrors, DeleteChatMessageResponses, DeleteChatModelData, DeleteChatModelErrors, DeleteChatModelResponses, DeleteChatPromptByIdData, DeleteChatPromptByIdErrors, DeleteChatPromptByIdResponses, DeleteChatPromptData, DeleteChatPromptErrors, DeleteChatPromptResponses, DeleteChatSessionData, DeleteChatSessionErrors, DeleteChatSessionResponses, DeleteChatSnapshotData, DeleteChatSnapshotErrors, DeleteChatSnapshotResponses, DeleteUserChatModelPrivilegeData, DeleteUserChatModelPrivilegeErrors, DeleteUserChatModelPrivilegeResponses, DeleteWorkspaceData, DeleteWorkspaceErrors, DeleteWorkspaceResponses, DownloadChatFileData, DownloadChatFileErrors, DownloadChatFileResponses, DuplicateArtifactData, DuplicateArtifactErrors, DuplicateArtifactResponses, EnsureDefaultWorkspaceData, EnsureDefaultWorkspaceErrors, EnsureDefaultWorkspaceResponses, GenerateMessageSuggestionsData, GenerateMessageSuggestionsErrors, GenerateMessageSuggestionsResponses, GetActiveChatSessionData, GetActiveChatSessionErrors, GetActiveChatSessionResponses, GetAdminSessionMessagesData, GetAdminSessionMessagesErrors, GetAdminSessionMessagesResponses, GetApiKeyRequestData, GetApiKeyRequestErrors, GetApiKeyRequestResponses, GetApiKeyUsageData, GetApiKeyUsageErrors, GetApiKeyUsageResponses, GetBotAnswerHistoryData, GetBotAnswerHistoryErrors, GetBotAnswerHistoryResponses, GetChatHistoryData, GetChatHistoryErrors, GetChatHistoryResponses, GetChatInstructionsData, GetChatInstructionsErrors, GetChatInstructionsResponses, GetChatMessageByIdData, GetChatMessageByIdErrors, GetChatMessageByIdResponses, GetChatMessageData, GetChatMessageErrors, GetChatMessageResponses, GetChatModelData, GetChatModelErrors, GetChatModelResponses, GetChatPromptByIdData, GetChatPromptByIdErrors, GetChatPromptByIdResponses, GetChatSessionData, GetChatSessionErrors, GetChatSessionResponses, GetChatSnapshotData, GetChatSnapshotErrors, GetChatSnapshotResponses, GetCurrentUserData, GetCurrentUserErrors, GetCurrentUserResponses, GetDefaultChatModelData, GetDefaultChatModelErrors, GetDefaultChatModelResponses, GetSuggestionChatModelData, GetSuggestionChatModelErrors, GetSuggestionChatModelResponses, GetTitleChatModelData, GetTitleChatModelErrors, GetTitleChatModelResponses, GetUserAnalysisData, GetUserAnalysisErrors, GetUserAnalysisResponses, GetUserSessionHistoryData, GetUserSessionHistoryErrors, GetUserSessionHistoryResponses, GetUserStatsData, GetUserStatsErrors, GetUserStatsResponses, GetWorkspaceActiveSessionData, GetWorkspaceActiveSessionErrors, GetWorkspaceActiveSessionResponses, GetWorkspaceData, GetWorkspaceErrors, GetWorkspaceResponses, ListApiKeyRequestsData, ListApiKeyRequestsErrors, ListApiKeyRequestsResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListArtifactsData, ListArtifactsErrors, ListArtifactsResponses, ListBotAnswerHistoryData, ListBotAnswerHistoryErrors, ListBotAnswerHistoryResponses, ListChatFilesData, ListChatFilesErrors, ListChatFilesResponses, ListChatMessagesData, ListChatMessagesErrors, ListChatMessagesResponses, ListChatModelsData, ListChatModelsErrors, ListChatModelsResponses, ListChatPromptsData, ListChatPromptsErrors, ListChatPromptsResponses, ListChatSessionsData, ListChatSessionsErrors, ListChatSessionsResponses, ListChatSnapshotsData, ListChatSnapshotsErrors, ListChatSnapshotsResponses, ListLatestBotAnswerHistoryData, ListLatestBotAnswerHistoryErrors, ListLatestBotAnswerHistoryResponses, ListMessageCommentsData, ListMessageCommentsErrors, ListMessageCommentsResponses, ListSessionCommentsData, ListSessionCommentsErrors, ListSessionCommentsResponses, ListUserBotAnswerHistoryData, ListUserBotAnswerHistoryErrors, ListUserBotAnswerHistoryResponses, ListUserChatModelPrivilegesData, ListUserChatModelPrivilegesErrors, ListUserChatModelPrivilegesResponses, ListUserChatPromptsData, ListUserChatPromptsErrors, ListUserChatPromptsResponses, ListWorkspaceActiveSessionsData, ListWorkspaceActiveSessionsErrors, ListWorkspaceActiveSessionsResponses, ListWorkspacesData, ListWorkspacesErrors, ListWorkspaceSessionsData, ListWorkspaceSessionsErrors, ListWorkspaceSessionsResponses, ListWorkspacesResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RefreshAccessTokenData, RefreshAccessTokenErrors, RefreshAccessTokenResponses, RevokeApiKeyData, RevokeApiKeyErrors, RevokeApiKeyResponses, SearchChatSnapshotsData, SearchChatSnapshotsErrors, SearchChatSnapshotsResponses, SetActiveChatSessionData, SetActiveChatSessionErrors, SetActiveChatSessionResponses, SetDefaultWorkspaceData, SetDefaultWorkspaceErrors, SetDefaultWorkspaceResponses, SetSuggestionChatModelData, SetSuggestionChatModelErrors, SetSuggestionChatModelResponses, SetTitleChatModelData, SetTitleChatModelErrors, SetTitleChatModelResponses, SetWorkspaceActiveSessionData, SetWorkspaceActiveSessionErrors, SetWorkspaceActiveSessionResponses, SignUpData, SignUpErrors, SignUpResponses, StreamChatBotData, StreamChatBotErrors, StreamChatBotResponse, StreamChatBotResponses, StreamChatData, StreamChatErrors, StreamChatResponse, StreamChatResponses, TextToSpeechData, TextToSpeechErrors, TextToSpeechResponses, UpdateAdminUserData, UpdateAdminUserErrors, UpdateAdminUserResponses, UpdateArtifactData, UpdateArtifactErrors, UpdateArtifactResponses, UpdateBotAnswerHistoryData, UpdateBotAnswerHistoryErrors, UpdateBotAnswerHistoryResponses, UpdateChatBotModelData, UpdateChatBotModelErrors, UpdateChatBotModelResponses, UpdateChatBotSettingsData, UpdateChatBotSettingsErrors, UpdateChatBotSettingsResponses, UpdateChatMessageByIdData, UpdateChatMessageByIdErrors, UpdateChatMessageByIdResponses, UpdateChatMessageData, UpdateChatMessageErrors, UpdateChatMessageResponses, UpdateChatModelData, UpdateChatModelErrors, UpdateChatModelResponses, UpdateChatPromptByIdData, UpdateChatPromptByIdErrors, UpdateChatPromptByIdResponses, UpdateChatPromptData, UpdateChatPromptErrors, UpdateChatPromptResponses, UpdateChatSessionTopicData, UpdateChatSessionTopicErrors, UpdateChatSessionTopicResponses, UpdateChatSnapshotData, UpdateChatSnapshotErrors, UpdateChatSnapshotResponses, UpdateCurrentUserData, UpdateCurrentUserErrors, UpdateCurrentUserResponses, UpdateSessionMaxLengthData, UpdateSessionMaxLengthErrors, UpdateSessionMaxLengthResponses, UpdateUserApprovalData, UpdateUserApprovalErrors, UpdateUserApprovalResponses, UpdateUserChatModelPrivilegeData, UpdateUserChatModelPrivilegeErrors, UpdateUserChatModelPrivilegeResponses, UpdateUserRateLimitData, UpdateUserRateLimitErrors, UpdateUserRateLimitResponses, UpdateWorkspaceData, UpdateWorkspaceErrors, UpdateWorkspaceOrderData, UpdateWorkspaceOrderErrors, UpdateWorkspaceOrderResponses, UpdateWorkspaceResponses, UploadChatFileData, UploadChatFileErrors, UploadChatFileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -203,6 +203,20 @@ export const getUserStats = <ThrowOnError extends boolean = true>(options: Optio
 });
 
 /**
+ * Create a user
+ */
+export const createAdminUser = <ThrowOnError extends boolean = true>(options: Options<CreateAdminUserData, ThrowOnError>): RequestResult<CreateAdminUserResponses, CreateAdminUserErrors, ThrowOnError, 'data'> => (options.client ?? client).post<CreateAdminUserResponses, CreateAdminUserErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/admin/users',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Update a user
  */
 export const updateAdminUser = <ThrowOnError extends boolean = true>(options: Options<UpdateAdminUserData, ThrowOnError>): RequestResult<UpdateAdminUserResponses, UpdateAdminUserErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UpdateAdminUserResponses, UpdateAdminUserErrors, ThrowOnError, 'data'>({
@@ -270,6 +284,20 @@ export const refreshAccessToken = <ThrowOnError extends boolean = true>(options?
 });
 
 /**
+ * Record a bot answer
+ */
+export const createBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<CreateBotAnswerHistoryData, ThrowOnError>): RequestResult<CreateBotAnswerHistoryResponses, CreateBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).post<CreateBotAnswerHistoryResponses, CreateBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * List answer history for a bot
  */
 export const listBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<ListBotAnswerHistoryData, ThrowOnError>): RequestResult<ListBotAnswerHistoryResponses, ListBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ListBotAnswerHistoryResponses, ListBotAnswerHistoryErrors, ThrowOnError, 'data'>({
@@ -290,6 +318,70 @@ export const countBotAnswerHistory = <ThrowOnError extends boolean = true>(optio
 });
 
 /**
+ * List the latest answers for a bot
+ */
+export const listLatestBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<ListLatestBotAnswerHistoryData, ThrowOnError>): RequestResult<ListLatestBotAnswerHistoryResponses, ListLatestBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ListLatestBotAnswerHistoryResponses, ListLatestBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/bot/{bot_uuid}/latest',
+    ...options
+});
+
+/**
+ * List the authenticated user's bot answer history
+ */
+export const listUserBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<ListUserBotAnswerHistoryData, ThrowOnError>): RequestResult<ListUserBotAnswerHistoryResponses, ListUserBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ListUserBotAnswerHistoryResponses, ListUserBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/user/{user_id}',
+    ...options
+});
+
+/**
+ * Count the authenticated user's bot answer history
+ */
+export const countUserBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<CountUserBotAnswerHistoryData, ThrowOnError>): RequestResult<CountUserBotAnswerHistoryResponses, CountUserBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).get<CountUserBotAnswerHistoryResponses, CountUserBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/user/{user_id}/count',
+    ...options
+});
+
+/**
+ * Delete a bot answer history entry
+ */
+export const deleteBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<DeleteBotAnswerHistoryData, ThrowOnError>): RequestResult<DeleteBotAnswerHistoryResponses, DeleteBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<DeleteBotAnswerHistoryResponses, DeleteBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/{id}',
+    ...options
+});
+
+/**
+ * Get a bot answer history entry
+ */
+export const getBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<GetBotAnswerHistoryData, ThrowOnError>): RequestResult<GetBotAnswerHistoryResponses, GetBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetBotAnswerHistoryResponses, GetBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/{id}',
+    ...options
+});
+
+/**
+ * Update a bot answer history entry
+ */
+export const updateBotAnswerHistory = <ThrowOnError extends boolean = true>(options: Options<UpdateBotAnswerHistoryData, ThrowOnError>): RequestResult<UpdateBotAnswerHistoryResponses, UpdateBotAnswerHistoryErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UpdateBotAnswerHistoryResponses, UpdateBotAnswerHistoryErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/bot_answer_history/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * List files for a chat session
  */
 export const listChatFiles = <ThrowOnError extends boolean = true>(options: Options<ListChatFilesData, ThrowOnError>): RequestResult<ListChatFilesResponses, ListChatFilesErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ListChatFilesResponses, ListChatFilesErrors, ThrowOnError, 'data'>({
@@ -307,6 +399,64 @@ export const getChatInstructions = <ThrowOnError extends boolean = true>(options
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/chat_instructions',
     ...options
+});
+
+/**
+ * List the authenticated user's chat messages
+ */
+export const listChatMessages = <ThrowOnError extends boolean = true>(options?: Options<ListChatMessagesData, ThrowOnError>): RequestResult<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListChatMessagesResponses, ListChatMessagesErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_messages',
+    ...options
+});
+
+/**
+ * Create a chat message
+ */
+export const createChatMessage = <ThrowOnError extends boolean = true>(options: Options<CreateChatMessageData, ThrowOnError>): RequestResult<CreateChatMessageResponses, CreateChatMessageErrors, ThrowOnError, 'data'> => (options.client ?? client).post<CreateChatMessageResponses, CreateChatMessageErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_messages',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a chat message by ID
+ */
+export const deleteChatMessageById = <ThrowOnError extends boolean = true>(options: Options<DeleteChatMessageByIdData, ThrowOnError>): RequestResult<DeleteChatMessageByIdResponses, DeleteChatMessageByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<DeleteChatMessageByIdResponses, DeleteChatMessageByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_messages/{id}',
+    ...options
+});
+
+/**
+ * Get a chat message by ID
+ */
+export const getChatMessageById = <ThrowOnError extends boolean = true>(options: Options<GetChatMessageByIdData, ThrowOnError>): RequestResult<GetChatMessageByIdResponses, GetChatMessageByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetChatMessageByIdResponses, GetChatMessageByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_messages/{id}',
+    ...options
+});
+
+/**
+ * Update a chat message by ID
+ */
+export const updateChatMessageById = <ThrowOnError extends boolean = true>(options: Options<UpdateChatMessageByIdData, ThrowOnError>): RequestResult<UpdateChatMessageByIdResponses, UpdateChatMessageByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UpdateChatMessageByIdResponses, UpdateChatMessageByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_messages/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -426,6 +576,16 @@ export const updateChatModel = <ThrowOnError extends boolean = true>(options: Op
 });
 
 /**
+ * List all chat prompts
+ */
+export const listChatPrompts = <ThrowOnError extends boolean = true>(options?: Options<ListChatPromptsData, ThrowOnError>): RequestResult<ListChatPromptsResponses, ListChatPromptsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListChatPromptsResponses, ListChatPromptsErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_prompts',
+    ...options
+});
+
+/**
  * Create or get a chat prompt
  *
  * Creates a prompt with status 201, or returns the existing session system prompt with status 200.
@@ -434,6 +594,50 @@ export const createChatPrompt = <ThrowOnError extends boolean = true>(options: O
     responseStyle: 'data',
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/chat_prompts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the authenticated user's chat prompts
+ */
+export const listUserChatPrompts = <ThrowOnError extends boolean = true>(options?: Options<ListUserChatPromptsData, ThrowOnError>): RequestResult<ListUserChatPromptsResponses, ListUserChatPromptsErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListUserChatPromptsResponses, ListUserChatPromptsErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_prompts/users',
+    ...options
+});
+
+/**
+ * Delete a chat prompt by ID
+ */
+export const deleteChatPromptById = <ThrowOnError extends boolean = true>(options: Options<DeleteChatPromptByIdData, ThrowOnError>): RequestResult<DeleteChatPromptByIdResponses, DeleteChatPromptByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<DeleteChatPromptByIdResponses, DeleteChatPromptByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_prompts/{id}',
+    ...options
+});
+
+/**
+ * Get a chat prompt by ID
+ */
+export const getChatPromptById = <ThrowOnError extends boolean = true>(options: Options<GetChatPromptByIdData, ThrowOnError>): RequestResult<GetChatPromptByIdResponses, GetChatPromptByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetChatPromptByIdResponses, GetChatPromptByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_prompts/{id}',
+    ...options
+});
+
+/**
+ * Update a chat prompt by ID
+ */
+export const updateChatPromptById = <ThrowOnError extends boolean = true>(options: Options<UpdateChatPromptByIdData, ThrowOnError>): RequestResult<UpdateChatPromptByIdResponses, UpdateChatPromptByIdErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UpdateChatPromptByIdResponses, UpdateChatPromptByIdErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chat_prompts/{id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -458,6 +662,20 @@ export const streamChat = <ThrowOnError extends boolean = true>(options: Options
     responseStyle: 'data',
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/chat_stream',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Stream a chat bot answer
+ */
+export const streamChatBot = <ThrowOnError extends boolean = true>(options: Options<StreamChatBotData, ThrowOnError, StreamChatBotResponse>): Promise<ServerSentEventsResult<StreamChatBotResponses>> => (options.client ?? client).sse.post<StreamChatBotResponses, StreamChatBotErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/chatbot',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -551,6 +769,30 @@ export const uploadChatFile = <ThrowOnError extends boolean = true>(options: Opt
     ...options,
     headers: {
         'Content-Type': null,
+        ...options.headers
+    }
+});
+
+/**
+ * Get the authenticated user
+ */
+export const getCurrentUser = <ThrowOnError extends boolean = true>(options?: Options<GetCurrentUserData, ThrowOnError>): RequestResult<GetCurrentUserResponses, GetCurrentUserErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<GetCurrentUserResponses, GetCurrentUserErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/users',
+    ...options
+});
+
+/**
+ * Update the authenticated user
+ */
+export const updateCurrentUser = <ThrowOnError extends boolean = true>(options: Options<UpdateCurrentUserData, ThrowOnError>): RequestResult<UpdateCurrentUserResponses, UpdateCurrentUserErrors, ThrowOnError, 'data'> => (options.client ?? client).put<UpdateCurrentUserResponses, UpdateCurrentUserErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/users/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
         ...options.headers
     }
 });
