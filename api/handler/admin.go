@@ -25,61 +25,47 @@ func NewAdminHandler(service *svc.AuthUserService, sessionSvc *svc.SessionAdminQ
 	}
 }
 
+// RegisterRoutes installs the admin routes on a router mounted at /admin.
+// registry must be the matching Prefixed("/admin") view.
 func (h *AdminHandler) RegisterRoutes(router *mux.Router, registry *apicontract.Registry) {
-	router.HandleFunc("/users", endpoint(h.CreateUser)).Methods(http.MethodPost)
-	router.HandleFunc("/users", endpoint(h.UpdateUser)).Methods(http.MethodPut)
-	router.HandleFunc("/rate_limit", endpoint(h.UpdateRateLimit)).Methods(http.MethodPost)
-	router.HandleFunc("/user_approval", endpoint(h.UpdateUserApproval)).Methods(http.MethodPost)
-	router.HandleFunc("/user_stats", endpoint(h.UserStatHandler)).Methods(http.MethodPost)
-	router.HandleFunc("/user_analysis/{email}", endpoint(h.UserAnalysisHandler)).Methods(http.MethodGet)
-	router.HandleFunc("/user_session_history/{email}", endpoint(h.UserSessionHistoryHandler)).Methods(http.MethodGet)
-	router.HandleFunc("/session_messages/{sessionUuid}", endpoint(h.SessionMessagesHandler)).Methods(http.MethodGet)
-	security := apicontract.BearerAuth()
-	tags := []string{"Admin users"}
-	apicontract.DocumentJSON[updateAuthUserRequest, authUserHTTPResponse](registry, apicontract.Operation{Method: http.MethodPut, Path: "/admin/users", OperationID: "updateAdminUser", Summary: "Update a user", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
-	apicontract.DocumentJSON[RateLimitRequest, rateHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/rate_limit", OperationID: "updateUserRateLimit", Summary: "Update a user rate limit", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
-	apicontract.DocumentJSON[UserApprovalRequest, userApprovalHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/user_approval", OperationID: "updateUserApproval", Summary: "Approve or revoke a user", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
-	apicontract.DocumentJSON[pageRequest, userStatsPageHTTPResponse](registry, apicontract.Operation{Method: http.MethodPost, Path: "/admin/user_stats", OperationID: "getUserStats", Summary: "Get user statistics", Tags: tags, SuccessStatus: http.StatusOK, Security: security})
-	emailParameter := []apicontract.Parameter{apicontract.StringPathParameter("email")}
-	apicontract.DocumentJSON[apicontract.NoBody, svc.UserAnalysisData](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/user_analysis/{email}", OperationID: "getUserAnalysis", Summary: "Get user analysis", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: emailParameter})
+	op := func(method, path, operationID, summary string, status int, parameters ...apicontract.Parameter) apicontract.Operation {
+		return apicontract.Operation{Method: method, Path: path, OperationID: operationID, Summary: summary,
+			Tags: []string{"Admin users"}, SuccessStatus: status, Security: apicontract.BearerAuth(), Parameters: parameters}
+	}
+	email := apicontract.StringPathParameter("email")
 	maxPageSize := validation.MaxPageSize
-	apicontract.DocumentJSON[apicontract.NoBody, sessionHistoryPageHTTPResponse](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/user_session_history/{email}", OperationID: "getUserSessionHistory", Summary: "Get user session history", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: []apicontract.Parameter{apicontract.StringPathParameter("email"), apicontract.IntegerQueryParameter("limit", 1, &maxPageSize), apicontract.IntegerQueryParameter("offset", 0, nil)}})
-	apicontract.DocumentJSON[apicontract.NoBody, []adminMessageHTTPResponse](registry, apicontract.Operation{Method: http.MethodGet, Path: "/admin/session_messages/{sessionUuid}", OperationID: "getAdminSessionMessages", Summary: "Get messages for a session", Tags: tags, SuccessStatus: http.StatusOK, Security: security, Parameters: []apicontract.Parameter{apicontract.UUIDPathParameter("sessionUuid")}})
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/users", "createAdminUser", "Create a user", http.StatusCreated), h.CreateUser)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPut, "/users", "updateAdminUser", "Update a user", http.StatusOK), h.UpdateUser)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/rate_limit", "updateUserRateLimit", "Update a user rate limit", http.StatusOK), h.UpdateRateLimit)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/user_approval", "updateUserApproval", "Approve or revoke a user", http.StatusOK), h.UpdateUserApproval)
+	apicontract.RegisterJSON(router, registry, op(http.MethodPost, "/user_stats", "getUserStats", "Get user statistics", http.StatusOK), h.UserStatHandler)
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/user_analysis/{email}", "getUserAnalysis", "Get user analysis", http.StatusOK, email), h.UserAnalysisHandler)
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/user_session_history/{email}", "getUserSessionHistory", "Get user session history", http.StatusOK,
+		email, apicontract.IntegerQueryParameter("limit", 1, &maxPageSize), apicontract.IntegerQueryParameter("offset", 0, nil)), h.UserSessionHistoryHandler)
+	apicontract.RegisterJSON(router, registry, op(http.MethodGet, "/session_messages/{sessionUuid}", "getAdminSessionMessages", "Get messages for a session", http.StatusOK,
+		apicontract.UUIDPathParameter("sessionUuid")), h.SessionMessagesHandler)
 }
 
-func (h *AdminHandler) CreateUser(w http.ResponseWriter, r *http.Request) error {
-	var request createAuthUserRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
+func (h *AdminHandler) CreateUser(r *http.Request, request createAuthUserRequest) (adminCreatedUserHTTPResponse, error) {
 	user, err := h.service.CreateAuthUser(r.Context(), request.input())
 	if err != nil {
-		return dto.WrapError(err, "Failed to create user")
+		return adminCreatedUserHTTPResponse{}, dto.WrapError(err, "Failed to create user")
 	}
-	return respondJSON(w, http.StatusCreated, user)
+	return adminCreatedUserResponse(user), nil
 }
 
-func (h *AdminHandler) UpdateUser(w http.ResponseWriter, r *http.Request) error {
-	var request updateAuthUserRequest
-	if err := DecodeJSON(r, &request); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
+func (h *AdminHandler) UpdateUser(r *http.Request, request updateAuthUserRequest) (updatedUserHTTPResponse, error) {
 	user, err := h.service.UpdateAuthUserByEmail(r.Context(), request.emailInput())
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update user")
+		return updatedUserHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to update user")
 	}
-	return respondJSON(w, http.StatusOK, user)
+	return updatedUserResponse(user.FirstName, user.LastName, user.Email), nil
 }
 
-func (h *AdminHandler) UserStatHandler(w http.ResponseWriter, r *http.Request) error {
-	var pagination pageRequest
-	if err := DecodeJSON(r, &pagination); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
-
+func (h *AdminHandler) UserStatHandler(r *http.Request, pagination pageRequest) (userStatsPageHTTPResponse, error) {
 	userStatsRows, total, err := h.service.GetUserStats(r.Context(), svc.PageRequest{Page: pagination.Page, Size: pagination.Size}, h.defaultRateLimit)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get user stats")
+		return userStatsPageHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to get user stats")
 	}
 
 	data := make([]UserStat, len(userStatsRows))
@@ -102,79 +88,69 @@ func (h *AdminHandler) UserStatHandler(w http.ResponseWriter, r *http.Request) e
 		}
 	}
 
-	page := httpx.Page{Limit: pagination.Size, Offset: (pagination.Page - 1) * pagination.Size}
-	return respondJSON(w, http.StatusOK, pageResponse(data, total, page))
+	return userStatsPageHTTPResponse{Items: data, Total: total, Limit: pagination.Size, Offset: (pagination.Page - 1) * pagination.Size}, nil
 }
 
-func (h *AdminHandler) UpdateRateLimit(w http.ResponseWriter, r *http.Request) error {
-	var rateLimitRequest RateLimitRequest
-	if err := DecodeJSON(r, &rateLimitRequest); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
+func (h *AdminHandler) UpdateRateLimit(r *http.Request, rateLimitRequest RateLimitRequest) (rateHTTPResponse, error) {
 	rate, err := h.service.UpdateAuthUserRateLimitByEmail(r.Context(), rateLimitRequest.Email, rateLimitRequest.RateLimit)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update rate limit")
+		return rateHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to update rate limit")
 	}
-	return respondJSON(w, http.StatusOK, rateHTTPResponse{Rate: rate})
+	return rateHTTPResponse{Rate: rate}, nil
 }
 
-func (h *AdminHandler) UpdateUserApproval(w http.ResponseWriter, r *http.Request) error {
-	var req UserApprovalRequest
-	if err := DecodeJSON(r, &req); err != nil {
-		return dto.ErrValidationInvalidInput("Failed to decode request body").WithDebugInfo(err.Error())
-	}
+func (h *AdminHandler) UpdateUserApproval(r *http.Request, req UserApprovalRequest) (userApprovalHTTPResponse, error) {
 	if req.Email == "" {
-		return dto.ErrValidationInvalidInput("email is required")
+		return userApprovalHTTPResponse{}, dto.ErrValidationInvalidInput("email is required")
 	}
 	approved, err := h.service.UpdateAuthUserApprovalByEmail(r.Context(), req.Email, req.Approved)
 	if err != nil {
-		return dto.WrapError(dto.MapDatabaseError(err), "Failed to update user approval")
+		return userApprovalHTTPResponse{}, dto.WrapError(dto.MapDatabaseError(err), "Failed to update user approval")
 	}
-	return respondJSON(w, http.StatusOK, userApprovalHTTPResponse{Email: req.Email, Approved: approved})
+	return userApprovalHTTPResponse{Email: req.Email, Approved: approved}, nil
 }
 
-func (h *AdminHandler) UserAnalysisHandler(w http.ResponseWriter, r *http.Request) error {
+func (h *AdminHandler) UserAnalysisHandler(r *http.Request, _ apicontract.NoBody) (*svc.UserAnalysisData, error) {
 	email := mux.Vars(r)["email"]
 	if email == "" {
-		return dto.ErrValidationInvalidInput("Email parameter is required")
+		return nil, dto.ErrValidationInvalidInput("Email parameter is required")
 	}
 
 	analysisData, err := h.service.GetUserAnalysis(r.Context(), email, h.defaultRateLimit)
 	if err != nil {
-		return dto.WrapError(err, "Failed to get user analysis")
+		return nil, dto.WrapError(err, "Failed to get user analysis")
 	}
-	return respondJSON(w, http.StatusOK, analysisData)
+	return analysisData, nil
 }
 
-func (h *AdminHandler) UserSessionHistoryHandler(w http.ResponseWriter, r *http.Request) error {
+func (h *AdminHandler) UserSessionHistoryHandler(r *http.Request, _ apicontract.NoBody) (sessionHistoryPageHTTPResponse, error) {
 	email := mux.Vars(r)["email"]
 	if email == "" {
-		return dto.ErrValidationInvalidInput("Email parameter is required")
+		return sessionHistoryPageHTTPResponse{}, dto.ErrValidationInvalidInput("Email parameter is required")
 	}
 	page, err := httpx.ParsePage(r)
 	if err != nil {
-		return err
+		return sessionHistoryPageHTTPResponse{}, err
 	}
 
 	pageRequest := svc.PageRequest{Page: page.Offset/page.Limit + 1, Size: page.Limit}
 	sessionHistory, total, err := h.service.GetUserSessionHistory(r.Context(), svc.UserSessionHistoryQuery{Email: email, Page: pageRequest})
 	if err != nil {
-		return dto.WrapError(err, "Failed to get user session history")
+		return sessionHistoryPageHTTPResponse{}, dto.WrapError(err, "Failed to get user session history")
 	}
-	return respondJSON(w, http.StatusOK, pageResponse(sessionHistory, total, page))
+	return sessionHistoryPageHTTPResponse{Items: sessionHistory, Total: total, Limit: page.Limit, Offset: page.Offset}, nil
 }
 
-func (h *AdminHandler) SessionMessagesHandler(w http.ResponseWriter, r *http.Request) error {
+func (h *AdminHandler) SessionMessagesHandler(r *http.Request, _ apicontract.NoBody) ([]adminMessageHTTPResponse, error) {
 	sessionUuid := mux.Vars(r)["sessionUuid"]
 	if sessionUuid == "" {
-		return dto.ErrValidationInvalidInput("Session UUID parameter is required")
+		return nil, dto.ErrValidationInvalidInput("Session UUID parameter is required")
 	}
 
 	messages, err := h.sessionSvc.Messages(r.Context(), sessionUuid)
 	if err != nil {
-		return dto.WrapError(err, "Failed to get session messages")
+		return nil, dto.WrapError(err, "Failed to get session messages")
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	return respondJSON(w, http.StatusOK, mapSlice(messages, adminMessageResponse))
+	return mapSlice(messages, adminMessageResponse), nil
 }

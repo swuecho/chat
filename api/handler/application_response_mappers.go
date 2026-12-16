@@ -25,6 +25,13 @@ func authUserResponse(user svc.AuthUser) authUserHTTPResponse {
 		IsActive: user.IsActive, DateJoined: user.DateJoined}
 }
 
+func adminCreatedUserResponse(user svc.AuthUser) adminCreatedUserHTTPResponse {
+	return adminCreatedUserHTTPResponse{ID: user.ID, Password: user.Password, LastLogin: user.LastLogin,
+		IsSuperuser: user.IsSuperuser, Username: user.Username, FirstName: user.FirstName,
+		LastName: user.LastName, Email: user.Email, IsStaff: user.IsStaff,
+		IsActive: user.IsActive, DateJoined: user.DateJoined, IsApproved: user.IsApproved}
+}
+
 func updatedUserResponse(firstName, lastName, email string) updatedUserHTTPResponse {
 	return updatedUserHTTPResponse{FirstName: firstName, LastName: lastName, Email: email}
 }

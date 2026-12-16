@@ -38,6 +38,23 @@ type authUserHTTPResponse struct {
 	DateJoined  time.Time `json:"dateJoined"`
 }
 
+// adminCreatedUserHTTPResponse preserves the historical POST /admin/users
+// body, which mirrors the stored auth_user row.
+type adminCreatedUserHTTPResponse struct {
+	ID          int32     `json:"id"`
+	Password    string    `json:"password"`
+	LastLogin   time.Time `json:"lastLogin"`
+	IsSuperuser bool      `json:"isSuperuser"`
+	Username    string    `json:"username"`
+	FirstName   string    `json:"firstName"`
+	LastName    string    `json:"lastName"`
+	Email       string    `json:"email"`
+	IsStaff     bool      `json:"isStaff"`
+	IsActive    bool      `json:"isActive"`
+	DateJoined  time.Time `json:"dateJoined"`
+	IsApproved  bool      `json:"isApproved"`
+}
+
 type updatedUserHTTPResponse struct {
 	FirstName string `json:"firstName"`
 	LastName  string `json:"lastName"`
