@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { v7 as uuidv7 } from 'uuid'
-import { useSessionStore } from '../session'
 import { deleteChatData } from '@/api/content'
 import { createChatPrompt, deleteChatHistory, generateMessageSuggestions, getChatHistory } from '@/api/generated_client'
 import { getDefaultSystemPrompt } from '@/constants/chat'
@@ -33,22 +32,6 @@ export const useMessageStore = defineStore('message-store', {
       }
     },
 
-    // Get last message for a session
-    getLastMessageForSession(state) {
-      return (sessionUuid: string) => {
-        const messages = state.chat[sessionUuid] || []
-        return messages[messages.length - 1] || null
-      }
-    },
-
-    // Get all messages for active session
-    activeSessionMessages(state) {
-      const sessionStore = useSessionStore()
-      if (sessionStore.activeSessionUuid)
-        return state.chat[sessionStore.activeSessionUuid] || []
-
-      return []
-    },
   },
 
   actions: {
@@ -152,13 +135,6 @@ export const useMessageStore = defineStore('message-store', {
       this.chat[sessionUuid].push(message)
     },
 
-    addMessages(sessionUuid: string, messages: Chat.Message[]) {
-      if (!this.chat[sessionUuid])
-        this.chat[sessionUuid] = []
-
-      this.chat[sessionUuid].push(...messages)
-    },
-
     updateMessage(sessionUuid: string, messageUuid: string, updates: Partial<Chat.Message>) {
       const messages = this.chat[sessionUuid]
       if (messages) {
@@ -175,13 +151,6 @@ export const useMessageStore = defineStore('message-store', {
       this.chat[sessionUuid] = this.chat[sessionUuid].filter(
         msg => msg.uuid !== messageUuid,
       )
-    },
-
-    removeMessageAtIndexLocally(sessionUuid: string, index: number) {
-      if (!this.chat[sessionUuid])
-        return
-
-      this.chat[sessionUuid] = this.chat[sessionUuid].filter((_, msgIndex) => msgIndex !== index)
     },
 
     async removeMessage(sessionUuid: string, messageUuid: string) {
@@ -214,98 +183,10 @@ export const useMessageStore = defineStore('message-store', {
       }
     },
 
-    updateLastMessage(sessionUuid: string, updates: Partial<Chat.Message>) {
-      const messages = this.chat[sessionUuid]
-      if (messages && messages.length > 0) {
-        const lastIndex = messages.length - 1
-        messages[lastIndex] = { ...messages[lastIndex], ...updates }
-      }
-    },
-
-    // Helper method to set loading state
-    setLoading(sessionUuid: string, isLoading: boolean) {
-      this.isLoading[sessionUuid] = isLoading
-    },
-
-    // Helper method to get message count for a session
-    getMessageCount(sessionUuid: string) {
-      return this.chat[sessionUuid]?.length || 0
-    },
-
     // Helper method to clear all messages
     clearAllMessages() {
       this.chat = {}
       this.isLoading = {}
-    },
-
-    // Helper method to remove session data
-    removeSessionData(sessionUuid: string) {
-      delete this.chat[sessionUuid]
-      delete this.isLoading[sessionUuid]
-    },
-
-    // Helper method to check if session has messages
-    hasMessages(sessionUuid: string) {
-      return this.chat[sessionUuid]?.length > 0
-    },
-
-    // Helper method to get messages by type
-    getMessagesByType(sessionUuid: string, type: 'user' | 'assistant') {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter((msg) => {
-        if (type === 'user')
-          return msg.inversion
-
-        return !msg.inversion
-      })
-    },
-
-    // Helper method to get pinned messages
-    getPinnedMessages(sessionUuid: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter(msg => msg.isPin)
-    },
-
-    // Helper method to get messages with artifacts
-    getMessagesWithArtifacts(sessionUuid: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter(msg => msg.artifacts && msg.artifacts.length > 0)
-    },
-
-    // Helper method to get messages by date range
-    getMessagesByDateRange(sessionUuid: string, startDate: string, endDate: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter((msg) => {
-        const messageDate = new Date(msg.dateTime)
-        return messageDate >= new Date(startDate) && messageDate <= new Date(endDate)
-      })
-    },
-
-    // Helper method to search messages
-    searchMessages(sessionUuid: string, query: string) {
-      const messages = this.chat[sessionUuid] || []
-      const lowercaseQuery = query.toLowerCase()
-      return messages.filter(msg =>
-        msg.text.toLowerCase().includes(lowercaseQuery),
-      )
-    },
-
-    // Helper method to get loading messages for a session
-    getLoadingMessages(sessionUuid: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter(msg => msg.loading)
-    },
-
-    // Helper method to get error messages for a session
-    getErrorMessages(sessionUuid: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter(msg => msg.error)
-    },
-
-    // Helper method to get prompt messages for a session
-    getPromptMessages(sessionUuid: string) {
-      const messages = this.chat[sessionUuid] || []
-      return messages.filter(msg => msg.isPrompt)
     },
 
     // Generate more suggested questions for a message
