@@ -42,13 +42,35 @@ type updateSessionTopicRequest struct {
 Keep conditional and business validation in `Validate()`. Authorization,
 ownership, and persistence invariants remain in application services.
 
-Migrate regular JSON endpoints incrementally. SSE streams, uploads, downloads,
-and transparent provider proxies should continue using their specialized
-registration paths. `apicontract.NoBody` represents an absent JSON request or
-response body.
+Every regular JSON endpoint in `api/handler` is registered with `RegisterJSON`;
+`TestOnlyProtocolRoutesBypassRegisterJSON` keeps it that way. The only raw
+routes are the ones whose wire format `RegisterJSON` cannot express, and each
+has a documentation-only `DocumentJSON` contract:
 
-All chat-session and workspace JSON endpoints use the registry. Those resources
-are the reference implementation for migrating another handler group.
+- `POST /chat_stream` and `POST /chatbot`: SSE streams (`streamEndpoint`)
+- `POST /upload`: `multipart/form-data` upload
+- `GET /download/{id}`: binary file download
+
+The `/tts` proxy and the OpenAI-compatible `/v1` gateway are registered outside
+the handler contracts. `apicontract.NoBody` represents an absent JSON request
+or response body.
+
+Typed handlers do not receive the `http.ResponseWriter`. Two helpers cover the
+transport details they still need:
+
+- `apicontract.SetCookie(r, cookie)` adds a `Set-Cookie` header (login, signup,
+  logout).
+- `apicontract.SetStatus(r, status)` selects a status declared in
+  `Operation.AlternativeStatuses`; each alternative is documented with the same
+  response body. An undeclared status fails the request with a 500.
+
+Routes on a mounted subrouter register against a matching registry view so
+the documented path includes the mount prefix:
+
+```go
+adminRouter := apiRouter.PathPrefix("/admin").Subrouter()
+handler.NewAdminHandler(...).RegisterRoutes(adminRouter, registry.Prefixed("/admin"))
+```
 
 ## OpenAPI to TypeScript pipeline
 
@@ -69,7 +91,5 @@ same JWT initialization, proactive refresh, cookie, 401 retry, and thrown-error
 semantics as the existing Axios boundary. Import generated operations through
 that module rather than directly from `api/generated`.
 
-Migration is incremental: `api/chat_session.ts` and `api/chat_workspace.ts` use
-generated operations for the endpoints present in OpenAPI while their
-message-clearing and active-session calls remain on Axios until those backend
-endpoints have typed contracts.
+Every JSON endpoint is present in the OpenAPI document, so frontend calls can
+use generated operations.
