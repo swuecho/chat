@@ -183,3 +183,72 @@ func TestRawMessageFieldsAreNotBooleanSchemas(t *testing.T) {
 		t.Fatalf("json.RawMessage reflected as a boolean schema, which client generators drop:\n%s", document)
 	}
 }
+
+func TestPrefixedRegistryDocumentsMountedPath(t *testing.T) {
+	registry := apicontract.NewRegistry(apicontract.Info{Title: "Test", Version: "1"}, apicontract.WithPathPrefix("/api"))
+	router := mux.NewRouter()
+	admin := router.PathPrefix("/api/admin").Subrouter()
+	apicontract.RegisterJSON(admin, registry.Prefixed("/admin"), apicontract.Operation{
+		Method: http.MethodGet, Path: "/widgets", OperationID: "listAdminWidgets", SuccessStatus: http.StatusOK,
+	}, func(_ *http.Request, _ apicontract.NoBody) ([]widgetResponse, error) {
+		return []widgetResponse{}, nil
+	})
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/admin/widgets", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+	}
+	paths := registry.Document().Paths
+	if _, ok := paths["/api/admin/widgets"]["get"]; !ok {
+		t.Fatalf("mounted path missing from document: %v", paths)
+	}
+}
+
+func TestSetStatusSelectsDeclaredAlternativeStatus(t *testing.T) {
+	registry := apicontract.NewRegistry(apicontract.Info{Title: "Test", Version: "1"})
+	router := mux.NewRouter()
+	apicontract.RegisterJSON(router, registry, apicontract.Operation{
+		Method: http.MethodPost, Path: "/widgets", OperationID: "createWidget",
+		SuccessStatus: http.StatusCreated, AlternativeStatuses: []int{http.StatusOK},
+	}, func(r *http.Request, input createWidgetRequest) (widgetResponse, error) {
+		switch input.Name {
+		case "existing":
+			apicontract.SetStatus(r, http.StatusOK)
+		case "bogus":
+			apicontract.SetStatus(r, http.StatusAccepted)
+		}
+		return widgetResponse{Name: input.Name}, nil
+	})
+
+	for name, want := range map[string]int{"new": http.StatusCreated, "existing": http.StatusOK, "bogus": http.StatusInternalServerError} {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/widgets", strings.NewReader(`{"name":"`+name+`"}`)))
+		if response.Code != want {
+			t.Fatalf("%s: status = %d, want %d", name, response.Code, want)
+		}
+	}
+	responses := registry.Document().Paths["/widgets"]["post"].Responses
+	for _, status := range []string{"200", "201"} {
+		if responses[status].Content == nil {
+			t.Fatalf("response %s not documented with a body: %v", status, responses)
+		}
+	}
+}
+
+func TestSetCookieAddsResponseHeader(t *testing.T) {
+	registry := apicontract.NewRegistry(apicontract.Info{Title: "Test", Version: "1"})
+	router := mux.NewRouter()
+	apicontract.RegisterJSON(router, registry, apicontract.Operation{
+		Method: http.MethodPost, Path: "/logout", OperationID: "logout", SuccessStatus: http.StatusOK,
+	}, func(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {
+		apicontract.SetCookie(r, &http.Cookie{Name: "session", Value: "", MaxAge: -1})
+		return apicontract.NoBody{}, nil
+	})
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/logout", nil))
+	if got := response.Header().Get("Set-Cookie"); !strings.HasPrefix(got, "session=") {
+		t.Fatalf("Set-Cookie = %q", got)
+	}
+}

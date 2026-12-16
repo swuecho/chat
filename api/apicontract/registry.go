@@ -21,21 +21,35 @@ type Info struct {
 }
 
 // Registry stores contracts registered while the router is constructed.
+// Registries returned by Prefixed share storage with their parent and differ
+// only in the path prefix added to documented operations.
 type Registry struct {
+	*registryState
+	pathPrefix string
+}
+
+type registryState struct {
 	mu              sync.RWMutex
 	info            Info
 	operations      map[string]registeredOperation
 	components      map[string]*jsonschema.Schema
 	types           map[string]reflect.Type
 	reflector       *jsonschema.Reflector
-	pathPrefix      string
 	securitySchemes map[string]any
 }
 
 type registeredOperation struct {
 	operation      Operation
+	path           string
 	requestSchema  any
 	responseSchema any
+}
+
+// Prefixed returns a view of the registry for routes registered on a
+// subrouter mounted at prefix. Operations added through the view are stored
+// in the same document with prefix inserted before their path.
+func (r *Registry) Prefixed(prefix string) *Registry {
+	return &Registry{registryState: r.registryState, pathPrefix: r.pathPrefix + strings.TrimSuffix(prefix, "/")}
 }
 
 // NewRegistry creates an empty OpenAPI 3.1 registry.
@@ -58,7 +72,7 @@ func WithBearerAuth(description string) Option {
 }
 
 func NewRegistry(info Info, options ...Option) *Registry {
-	registry := &Registry{
+	registry := &Registry{registryState: &registryState{
 		info:            info,
 		operations:      make(map[string]registeredOperation),
 		components:      make(map[string]*jsonschema.Schema),
@@ -71,7 +85,7 @@ func NewRegistry(info Info, options ...Option) *Registry {
 			AllowAdditionalProperties:  false,
 			Mapper:                     mapKnownTypes,
 		},
-	}
+	}}
 	for _, option := range options {
 		option(registry)
 	}
@@ -100,7 +114,8 @@ func addOperation[Input, Output any](r *Registry, op Operation) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	key := strings.ToUpper(op.Method) + " " + op.Path
+	path := r.pathPrefix + op.Path
+	key := strings.ToUpper(op.Method) + " " + path
 	if _, exists := r.operations[key]; exists {
 		return fmt.Errorf("duplicate api contract for %s", key)
 	}
@@ -118,7 +133,7 @@ func addOperation[Input, Output any](r *Registry, op Operation) error {
 	if err != nil {
 		return fmt.Errorf("api contract %s response: %w", op.OperationID, err)
 	}
-	r.operations[key] = registeredOperation{operation: op, requestSchema: requestSchema, responseSchema: responseSchema}
+	r.operations[key] = registeredOperation{operation: op, path: path, requestSchema: requestSchema, responseSchema: responseSchema}
 	return nil
 }
 
@@ -174,20 +189,20 @@ func (r *Registry) Document() Document {
 		}
 		operation := operationObject{OperationID: op.OperationID, Summary: op.Summary,
 			Description: op.Description, Tags: op.Tags, Parameters: parameters, Security: op.Security,
-			Responses: map[string]responseObject{fmt.Sprint(op.SuccessStatus): {
-				Description: http.StatusText(op.SuccessStatus),
-			}}}
+			Responses: map[string]responseObject{}}
 		if registered.requestSchema != nil {
 			operation.RequestBody = &requestBodyObject{Required: true, Content: mediaContent(op.RequestContentType, registered.requestSchema)}
 		}
-		response := operation.Responses[fmt.Sprint(op.SuccessStatus)]
-		if registered.responseSchema != nil {
-			response.Content = mediaContent(op.ResponseContentType, registered.responseSchema)
+		for _, status := range append([]int{op.SuccessStatus}, op.AlternativeStatuses...) {
+			response := responseObject{Description: http.StatusText(status)}
+			if registered.responseSchema != nil {
+				response.Content = mediaContent(op.ResponseContentType, registered.responseSchema)
+			}
+			operation.Responses[fmt.Sprint(status)] = response
 		}
-		operation.Responses[fmt.Sprint(op.SuccessStatus)] = response
 		operation.Responses["default"] = responseObject{Description: "API error", Content: jsonContent(map[string]any{"$ref": "#/components/schemas/APIError"})}
 
-		path := r.pathPrefix + op.Path
+		path := registered.path
 		if paths[path] == nil {
 			paths[path] = make(map[string]operationObject)
 		}

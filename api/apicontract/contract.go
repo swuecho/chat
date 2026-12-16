@@ -3,6 +3,7 @@
 package apicontract
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -21,13 +22,17 @@ type BinaryBody []byte
 // Operation describes the HTTP-specific metadata that cannot be inferred from
 // Go request and response types.
 type Operation struct {
-	Method              string
-	Path                string
-	OperationID         string
-	Summary             string
-	Description         string
-	Tags                []string
-	SuccessStatus       int
+	Method        string
+	Path          string
+	OperationID   string
+	Summary       string
+	Description   string
+	Tags          []string
+	SuccessStatus int
+	// AlternativeStatuses lists other 2xx statuses a handler may select with
+	// SetStatus. Each is documented with the same response body as
+	// SuccessStatus.
+	AlternativeStatuses []int
 	Parameters          []Parameter
 	Security            []map[string][]string
 	RequestContentType  string
@@ -102,15 +107,66 @@ func RegisterJSON[Input, Output any](router *mux.Router, registry *Registry, op 
 			}
 		}
 
-		output, err := handler(r, input)
+		state := &responseState{writer: w}
+		output, err := handler(r.WithContext(context.WithValue(r.Context(), responseStateKey{}, state)), input)
 		if err != nil {
 			return err
 		}
-		if isNoBody[Output]() {
-			return httpx.Status(w, op.SuccessStatus)
+		status := op.SuccessStatus
+		if state.status != 0 {
+			if !op.allowsStatus(state.status) {
+				return fmt.Errorf("api contract %s: handler selected undeclared status %d", op.OperationID, state.status)
+			}
+			status = state.status
 		}
-		return httpx.JSON(w, op.SuccessStatus, output)
+		if isNoBody[Output]() {
+			return httpx.Status(w, status)
+		}
+		return httpx.JSON(w, status, output)
 	})).Methods(op.Method)
+}
+
+type responseStateKey struct{}
+
+// responseState carries the transport details a typed handler may adjust
+// without access to the http.ResponseWriter.
+type responseState struct {
+	writer http.ResponseWriter
+	status int
+}
+
+func responseStateFrom(r *http.Request) *responseState {
+	state, _ := r.Context().Value(responseStateKey{}).(*responseState)
+	return state
+}
+
+// SetStatus selects one of the operation's declared AlternativeStatuses (or
+// SuccessStatus) for a successful response. Selecting an undeclared status
+// fails the request with an internal error. Outside RegisterJSON it is a no-op.
+func SetStatus(r *http.Request, status int) {
+	if state := responseStateFrom(r); state != nil {
+		state.status = status
+	}
+}
+
+// SetCookie adds a Set-Cookie header to the response of a typed handler.
+// Outside RegisterJSON it is a no-op.
+func SetCookie(r *http.Request, cookie *http.Cookie) {
+	if state := responseStateFrom(r); state != nil {
+		http.SetCookie(state.writer, cookie)
+	}
+}
+
+func (op Operation) allowsStatus(status int) bool {
+	if status == op.SuccessStatus {
+		return true
+	}
+	for _, alternative := range op.AlternativeStatuses {
+		if status == alternative {
+			return true
+		}
+	}
+	return false
 }
 
 // DocumentJSON records a typed JSON operation without installing a route.
@@ -131,6 +187,11 @@ func validateOperation(op Operation) error {
 	}
 	if op.SuccessStatus < 200 || op.SuccessStatus > 299 {
 		return fmt.Errorf("api contract %s success status must be 2xx", op.OperationID)
+	}
+	for _, status := range op.AlternativeStatuses {
+		if status < 200 || status > 299 || status == op.SuccessStatus {
+			return fmt.Errorf("api contract %s alternative status %d must be a distinct 2xx status", op.OperationID, status)
+		}
 	}
 	for _, parameter := range op.Parameters {
 		if parameter.Name == "" || (parameter.In != "path" && parameter.In != "query" && parameter.In != "header") {
