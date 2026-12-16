@@ -49,6 +49,9 @@ const { data: snapshot_data, isLoading } = useQuery({
   queryFn: () => getChatSnapshot({ path: { uuid } }),
 })
 
+// The snapshot's conversation is stored as raw JSON, so the API contract types it as unknown.
+const conversation = computed(() => (snapshot_data.value?.conversation ?? []) as Chat.Message[])
+
 const { data: chatModels, isLoading: modelsLoading } = useChatModels().useChatModelsQuery()
 
 const currentUserId = computed(() => {
@@ -152,10 +155,9 @@ const chatToMarkdown = () => {
     loading?: boolean
     isPrompt?: boolean
     */
-    const chatData = snapshot_data.value.conversation
-    const markdown = chatData.map((chat: Chat.Message) => {
+    const markdown = conversation.value.map((chat: Chat.Message) => {
       if (chat.isPrompt)
-        return `**system** ${format_chat_md(chat)}}`
+        return `**system** ${format_chat_md(chat)}`
       else if (chat.inversion)
         return `**user** ${format_chat_md(chat)}`
       else
@@ -210,7 +212,7 @@ async function handleChat() {
   const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
   const session = sessionStore.getChatSessionByUuid(sessionUuid)
   if (session)
-    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid, sessionUuid)
+    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
 }
 
 const footerClass = computed(() => {
@@ -227,8 +229,8 @@ function handleShowCode() {
     title: t('bot.showCode'),
     content: () => h('code', { class: 'whitespace-pre-wrap' }, code),
     positiveText: t('common.copy'),
-    onPositiveClick: () => {
-      const success = copy(code)
+    onPositiveClick: async () => {
+      const success = await copy(code)
       if (success)
         nui_msg.success(t('common.success'))
       else
@@ -264,8 +266,8 @@ function onScrollToTop() {
     <div v-if="isLoading">
       <NSpin size="large" />
     </div>
-    <div v-else>
-      <Header :title="snapshot_data.title" typ="chatbot" />
+    <div v-else-if="snapshot_data">
+      <Header :title="snapshot_data.title" :summary="snapshot_data.summary" typ="chatbot" />
       <main class="flex-1 overflow-hidden">
         <div id="scrollRef" ref="scrollRef" class="h-[calc(100vh-6rem)] overflow-y-auto" @scroll="handleScroll">
           <div
@@ -275,11 +277,11 @@ function onScrollToTop() {
             <div class="w-4/5 md:w-2/3 mx-auto mt-4 mb-3 space-y-3">
               <NAlert v-if="modelIsOutdated" type="warning" :title="$t('bot.outdatedModelTitle')">
                 {{ $t('bot.outdatedModelDescription', { model: snapshot_data.model }) }}
-                <template v-if="canEditBot" #action>
+                <div v-if="canEditBot" class="mt-2">
                   <NButton size="small" type="warning" @click="openSettings">
                     {{ $t('bot.chooseReplacement') }}
                   </NButton>
-                </template>
+                </div>
               </NAlert>
               <div class="flex items-center justify-between gap-3 px-3 py-2 border rounded border-gray-200 dark:border-gray-700">
                 <div class="min-w-0">
@@ -302,7 +304,7 @@ function onScrollToTop() {
             <NTabs v-model:value="activeTab" type="line">
               <NTabPane name="conversation" :tab="t('bot.tabs.conversation')">
                 <Message
-                  v-for="(item, index) of snapshot_data.conversation" :key="index" :date-time="item.dateTime"
+                  v-for="(item, index) of conversation" :key="index" :date-time="item.dateTime"
                   :model="snapshot_data.model" :text="item.text" :inversion="item.inversion" :error="item.error"
                   :loading="item.loading" :index="index"
                 />
@@ -377,7 +379,7 @@ function onScrollToTop() {
             />
           </NFormItem>
           <NAlert v-if="modelIsOutdated" type="warning" class="mb-4">
-            {{ $t('bot.replacementSelected', { model: snapshot_data.model }) }}
+            {{ $t('bot.replacementSelected', { model: snapshot_data?.model }) }}
           </NAlert>
           <div class="flex justify-end gap-2">
             <NButton :disabled="settingsSaving" @click="settingsVisible = false">

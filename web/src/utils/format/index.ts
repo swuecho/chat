@@ -22,7 +22,9 @@ export function includeCode(text: string | null | undefined) {
 
 /**
  * 复制文本
- * @param options
+ * @param options Copy options
+ * @param options.text Text to copy
+ * @param options.origin Use a textarea to preserve line breaks (default true)
  */
 export function copyText(options: { text: string, origin?: boolean }) {
   const props = { origin: true, ...options }

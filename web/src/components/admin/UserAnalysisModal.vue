@@ -77,7 +77,7 @@ async function fetchSessionHistory() {
         offset: (sessionPagination.value.page - 1) * sessionPagination.value.pageSize,
       },
     })
-    sessionHistoryData.value = response.data
+    sessionHistoryData.value = response.items
     sessionPagination.value.itemCount = response.total
   }
   catch (error: any) {

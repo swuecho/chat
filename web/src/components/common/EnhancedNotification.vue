@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { ButtonProps } from 'naive-ui'
 import { NButton, NIcon } from 'naive-ui'
 import {
   Close as CloseIcon,
@@ -16,7 +17,7 @@ interface NotificationAction {
 
 interface Props {
   type?: 'success' | 'error' | 'warning' | 'info'
-  title: string
+  title?: string
   content?: string
   closable?: boolean
   action?: NotificationAction
@@ -47,8 +48,8 @@ const notificationClass = computed(() => `notification-${props.type}`)
 
 const bannerClass = computed(() => `banner-${props.type}`)
 
-const actionButtonType = computed(() => {
-  const buttonTypes = {
+const actionButtonType = computed<ButtonProps['type']>(() => {
+  const buttonTypes: Record<NonNullable<Props['type']>, ButtonProps['type']> = {
     success: 'success',
     error: 'error',
     warning: 'warning',

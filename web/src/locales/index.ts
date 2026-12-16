@@ -16,7 +16,7 @@ const i18n = createI18n({
   },
 })
 
-export function t(key: string, values?: Record<string, string>) {
+export function t(key: string, values?: Record<string, string | number>) {
   if (values)
     return i18n.global.t(key, values)
   else

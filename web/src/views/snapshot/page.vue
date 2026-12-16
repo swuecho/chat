@@ -33,6 +33,9 @@ const { data: snapshot_data, isLoading } = useQuery({
   queryFn: () => getChatSnapshot({ path: { uuid } }),
 })
 
+// The snapshot's conversation is stored as raw JSON, so the API contract types it as unknown.
+const conversation = computed(() => (snapshot_data.value?.conversation ?? []) as Chat.Message[])
+
 const { data: comments } = useQuery({
   queryKey: ['conversationComments', uuid],
   queryFn: () => listSessionComments({ path: { sessionUUID: uuid } }),
@@ -85,8 +88,7 @@ const chatToMarkdown = () => {
     loading?: boolean
     isPrompt?: boolean
     */
-    const chatData = snapshot_data.value.conversation
-    const markdown = chatData.map((chat: Chat.Message) => {
+    const markdown = conversation.value.map((chat: Chat.Message) => {
       if (chat.isPrompt)
         return `**system** ${format_chat_md(chat)}`
       else if (chat.inversion)
@@ -143,7 +145,7 @@ async function handleChat() {
   const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
   const session = sessionStore.getChatSessionByUuid(sessionUuid)
   if (session)
-    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid, sessionUuid)
+    sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
 }
 
 const footerClass = computed(() => {
@@ -184,8 +186,8 @@ function onScrollToTop() {
   h-0 lets that middle section shrink below its content height, which confines the overflow to the inner scrollRef div.
 
     -->
-    <div v-else class="flex flex-col flex-1 min-h-0">
-      <Header :title="snapshot_data.title" typ="snapshot" />
+    <div v-else-if="snapshot_data" class="flex flex-col flex-1 min-h-0">
+      <Header :title="snapshot_data.title" :summary="snapshot_data.summary" typ="snapshot" />
       <main class="flex flex-1 min-h-0 overflow-hidden">
         <div ref="scrollRef" class="flex-1 overflow-y-auto" style="scroll-behavior: smooth;">
           <div
@@ -193,7 +195,7 @@ function onScrollToTop() {
             :class="[isMobile ? 'p-2' : 'p-4']"
           >
             <Message
-              v-for="(item, index) of snapshot_data.conversation" :key="index" :date-time="item.dateTime"
+              v-for="(item, index) of conversation" :key="index" :date-time="item.dateTime"
               :model="item?.model || snapshot_data.model" :text="item.text" :inversion="item.inversion"
               :error="item.error" :loading="item.loading" :index="index" :uuid="item.uuid" :session-uuid="uuid"
               :comments="comments" :artifacts="item.artifacts"

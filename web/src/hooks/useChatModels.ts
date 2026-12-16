@@ -12,7 +12,7 @@ import {
   updateChatModel,
 } from '@/api/generated_client'
 import { fetchDefaultChatModel } from '@/api/chat_model'
-import type { ChatModelHttpResponse, CreateChatModelRequest } from '@/api/generated_client'
+import type { ChatModelHttpResponse, CreateChatModelRequest, ListChatModelsResponse } from '@/api/generated_client'
 import { queryClient as sharedQueryClient } from '@/plugins/queryClient'
 
 // Every chat-model query lives under ['chat_models'], so invalidating
@@ -43,7 +43,7 @@ export const useChatModels = () => {
   const invalidateModels = () => queryClient.invalidateQueries({ queryKey: chatModelKeys.all })
 
   const useChatModelsQuery = () => {
-    return useQuery<ChatModelHttpResponse[]>({
+    return useQuery<ListChatModelsResponse>({
       queryKey: chatModelKeys.all,
       queryFn: () => listChatModels(),
       staleTime: STALE_TIME,

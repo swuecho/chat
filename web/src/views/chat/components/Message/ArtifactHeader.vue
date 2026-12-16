@@ -1,10 +1,9 @@
 <script lang="ts" setup>
 import { Icon } from '@iconify/vue'
 import { NButton } from 'naive-ui'
-import type { Artifact } from '@/typings/chat'
 
 interface Props {
-  artifact: Artifact
+  artifact: Chat.Artifact
   isExpanded: boolean
 }
 
@@ -13,7 +12,7 @@ defineProps<Props>()
 defineEmits<{
   'toggle-expand': [uuid: string]
   'copy-content': [content: string]
-  'download-content': [artifact: Artifact]
+  'download-content': [artifact: Chat.Artifact]
 }>()
 
 const getArtifactIcon = (type: string) => {

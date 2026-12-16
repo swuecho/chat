@@ -5,8 +5,9 @@
 // The Rate Limit column should be editable, and the value should be updated in the backend using api 'UpdateRateLimit(user_email, rate_limit)'
 // vue3 code should be in <script lang="ts" setup> style.
 import { computed, h, onMounted, reactive, ref } from 'vue'
-import { NButton, NCard, NDataTable, NEmpty, NForm, NFormItem, NInput, NModal, NSwitch, useMessage } from 'naive-ui'
+import { NButton, NCard, NDataTable, NEmpty, NForm, NFormItem, NInput, NInputNumber, NModal, NSwitch, useMessage } from 'naive-ui'
 import { getUserStats, updateAdminUser, updateUserApproval, updateUserRateLimit } from '@/api/generated_client'
+import type { UserStatsPageHttpResponse } from '@/api/generated_client'
 import { t } from '@/locales'
 import UserAnalysisModal from '@/components/admin/UserAnalysisModal.vue'
 
@@ -17,18 +18,7 @@ const editingUser = ref<UserData | null>(null)
 const showAnalysisModal = ref(false)
 const selectedUserEmail = ref('')
 
-interface UserData {
-  email: string
-  firstName: string
-  lastName: string
-  totalChatMessages: number
-  totalChatMessagesTokenCount: number
-  totalChatMessages3Days: number
-  totalChatMessages3DaysTokenCount: number
-  totalChatMessages3DaysAvgTokenCount: number
-  rateLimit: string
-  isApproved: boolean
-}
+type UserData = UserStatsPageHttpResponse['items'][number]
 const tableData = ref<UserData[]>([])
 const loading = ref<boolean>(true)
 
@@ -174,7 +164,7 @@ async function handleSave() {
       },
     })
     await updateUserRateLimit({
-      body: { email: editingUser.value.email, rateLimit: parseInt(editingUser.value.rateLimit) },
+      body: { email: editingUser.value.email, rateLimit: editingUser.value.rateLimit },
     })
     ms_ui.success(t('common.updateSuccess'))
     showEditModal.value = false
@@ -198,7 +188,7 @@ async function handleSave() {
           <NInput v-model:value="editingUser!.firstName" />
         </NFormItem>
         <NFormItem :label="t('admin.rateLimit10Min')">
-          <NInput v-model:value="editingUser!.rateLimit" />
+          <NInputNumber v-model:value="editingUser!.rateLimit" :min="0" :precision="0" />
         </NFormItem>
         <div class="flex justify-end gap-2 pt-2">
           <NButton @click="showEditModal = false">

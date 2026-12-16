@@ -44,7 +44,7 @@ const mdi = new MarkdownIt({
   },
 })
 
-mdi.use(mdKatex, { blockClass: 'katexmath-block rounded-md p-[10px]', errorColor: ' #cc0000' })
+mdi.use(mdKatex)
 
 const wrapClass = computed(() => {
   return [

@@ -13,6 +13,7 @@ const route = useRoute()
 
 interface Props {
   title: string
+  summary?: string
   typ: string
 }
 
@@ -35,9 +36,11 @@ function handleChatHome() {
 }
 
 const { mutate } = useMutation({
+  // The endpoint overwrites title and summary together, so send the current
+  // summary to avoid clearing it on a title rename.
   mutationFn: (variables: { uuid: string, title: string }) => updateChatSnapshot({
     path: { uuid: variables.uuid },
-    body: { title: variables.title },
+    body: { title: variables.title, summary: props.summary ?? '' },
   }),
   onSuccess: (data) => {
     queryClient.setQueriesData({ queryKey: ['chatSnapshot', uuid] }, data)

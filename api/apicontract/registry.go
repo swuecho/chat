@@ -69,12 +69,27 @@ func NewRegistry(info Info, options ...Option) *Registry {
 			DoNotReference:             true,
 			RequiredFromJSONSchemaTags: false,
 			AllowAdditionalProperties:  false,
+			Mapper:                     mapKnownTypes,
 		},
 	}
 	for _, option := range options {
 		option(registry)
 	}
 	return registry
+}
+
+var rawMessageType = reflect.TypeOf(json.RawMessage(nil))
+
+// mapKnownTypes overrides schemas the reflector cannot describe usefully.
+// json.RawMessage otherwise reflects as the boolean schema `true`, which
+// client generators drop, silently removing the field from generated types.
+// The marker lives in $comment because the reflector overwrites a field's
+// description from struct tags, and an empty schema serializes as `true`.
+func mapKnownTypes(t reflect.Type) *jsonschema.Schema {
+	if t == rawMessageType {
+		return &jsonschema.Schema{Comments: "Arbitrary JSON value"}
+	}
+	return nil
 }
 
 func addOperation[Input, Output any](r *Registry, op Operation) error {

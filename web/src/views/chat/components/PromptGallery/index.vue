@@ -45,7 +45,8 @@ const botPrompts = computed(() => {
 const handleUsePrompt = (key: string, prompt: string, uuid?: string) => {
   if (uuid) {
     getChatSnapshot({ path: { uuid } }).then((data) => {
-      emit('usePrompt', key, data.conversation[0].text)
+      const [firstMessage] = (data.conversation ?? []) as Chat.Message[]
+      emit('usePrompt', key, firstMessage?.text ?? '')
     })
   }
   else {

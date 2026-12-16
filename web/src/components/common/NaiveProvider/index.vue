@@ -28,10 +28,6 @@ function handleNetworkStatus() {
     window.$message?.error('You are offline. Please check your internet connection.', {
       duration: 0,
       closable: true,
-      action: {
-        text: 'Retry',
-        onClick: () => window.location.reload(),
-      },
     })
   }
 }

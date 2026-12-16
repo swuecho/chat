@@ -46,8 +46,6 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<Emit>()
 
-const textRef = ref()
-
 const userStore = useUserStore()
 const userInfo = computed(() => userStore.userInfo)
 
@@ -121,7 +119,7 @@ function handleNextSuggestionsBatch() {
         <div class="flex items-end gap-1 mt-2" :class="[inversion ? 'flex-row-reverse' : 'flex-row']">
           <div class="flex flex-col min-w-0">
             <TextComponent
-              ref="textRef" class="message-text" :inversion="inversion" :error="error" :text="text"
+              class="message-text" :inversion="inversion" :error="error" :text="text"
               :code="code" :loading="loading" :idex="index"
             />
             <ArtifactViewer

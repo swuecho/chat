@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { NDropdown } from 'naive-ui'
 import TextComponent from '@/views//components/Message/Text.vue'
 import AvatarComponent from '@/views/components/Avatar/MessageAvatar.vue'
@@ -27,8 +27,6 @@ const { iconRender } = useIconRender()
 const userStore = useUserStore()
 
 const userInfo = computed(() => userStore.userInfo)
-
-const textRef = ref<HTMLElement>()
 
 const options = [
   {
@@ -73,7 +71,7 @@ const code = computed(() => {
         </p>
         <div class="flex items-end gap-1 mt-2" :class="[inversion ? 'flex-row-reverse' : 'flex-row']">
           <TextComponent
-            ref="textRef" class="message-text" :inversion="inversion" :error="error" :text="text"
+            class="message-text" :inversion="inversion" :error="error" :text="text"
             :code="code" :loading="loading" :idex="index"
           />
           <div class="flex flex-col">

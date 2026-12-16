@@ -161,3 +161,25 @@ func TestScalarHandlerLoadsGeneratedDocument(t *testing.T) {
 		}
 	}
 }
+
+type rawPayloadResponse struct {
+	Data json.RawMessage `json:"data"`
+}
+
+func TestRawMessageFieldsAreNotBooleanSchemas(t *testing.T) {
+	registry := apicontract.NewRegistry(apicontract.Info{Title: "Test", Version: "1"})
+	router := mux.NewRouter()
+	apicontract.RegisterJSON(router, registry, apicontract.Operation{
+		Method: http.MethodGet, Path: "/raw", OperationID: "getRaw", SuccessStatus: http.StatusOK,
+	}, func(_ *http.Request, _ apicontract.NoBody) (rawPayloadResponse, error) {
+		return rawPayloadResponse{}, nil
+	})
+
+	document, err := registry.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(document), `"data": true`) {
+		t.Fatalf("json.RawMessage reflected as a boolean schema, which client generators drop:\n%s", document)
+	}
+}

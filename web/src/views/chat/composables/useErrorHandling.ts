@@ -36,7 +36,7 @@ export function useErrorHandling() {
       case 'network':
         return 'Connection Problem'
       case 'server':
-        return errorCode >= 500 ? 'Server Error' : 'Request Failed'
+        return Number(errorCode) >= 500 ? 'Server Error' : 'Request Failed'
       case 'auth':
         return 'Authentication Required'
       case 'timeout':

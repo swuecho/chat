@@ -16,6 +16,7 @@ export function useChatFiles(sessionUuid: string) {
       const files = await listChatFiles({ path: { uuid: sessionUuid } })
       return files.map(file => ({
         ...file,
+        id: String(file.id),
         status: 'finished',
         url: `/api/download/${file.id}`,
         percentage: 100,
