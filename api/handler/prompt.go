@@ -144,7 +144,7 @@ func (h *ChatPromptHandler) GetAllChatPrompts(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat prompts")
 	}
-	return respondJSON(w, http.StatusOK, promptResponses(prompts))
+	return respondJSON(w, http.StatusOK, mapSlice(prompts, promptResponse))
 }
 
 func (h *ChatPromptHandler) GetChatPromptsByUserID(w http.ResponseWriter, r *http.Request) error {
@@ -156,7 +156,7 @@ func (h *ChatPromptHandler) GetChatPromptsByUserID(w http.ResponseWriter, r *htt
 	if err != nil {
 		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat prompts by user")
 	}
-	return respondJSON(w, http.StatusOK, promptResponses(prompts))
+	return respondJSON(w, http.StatusOK, mapSlice(prompts, promptResponse))
 }
 
 func (h *ChatPromptHandler) DeleteChatPromptByUUID(r *http.Request, _ apicontract.NoBody) (apicontract.NoBody, error) {

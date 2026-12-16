@@ -42,7 +42,7 @@ func (h *ChatModelHandler) listSystemChatModels(r *http.Request, _ apicontract.N
 	if err != nil {
 		return nil, dto.ErrInternalUnexpected.WithDetail("Failed to list chat models").WithDebugInfo(err.Error())
 	}
-	return chatModelResponses(chatModels), nil
+	return mapSlice(chatModels, chatModelWithUsageResponse), nil
 }
 
 func (h *ChatModelHandler) chatModelByID(r *http.Request, _ apicontract.NoBody) (chatModelHTTPResponse, error) {

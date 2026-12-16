@@ -151,9 +151,7 @@ func (h *ChatFileHandler) chatFilesBySessionUUID(r *http.Request, _ apicontract.
 	if err != nil {
 		return nil, dto.WrapError(err, "failed to list chat files for session")
 	}
-	meta := make([]fileMetaHTTPResponse, 0, len(files))
-	for _, f := range files {
-		meta = append(meta, fileMetaHTTPResponse{ID: f.ID, Name: f.Name})
-	}
-	return meta, nil
+	return mapSlice(files, func(f svc.ChatFileSummary) fileMetaHTTPResponse {
+		return fileMetaHTTPResponse{ID: f.ID, Name: f.Name}
+	}), nil
 }

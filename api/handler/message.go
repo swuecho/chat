@@ -147,7 +147,7 @@ func (h *ChatMessageHandler) GetAllChatMessages(w http.ResponseWriter, r *http.R
 	if err != nil {
 		return dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat messages")
 	}
-	return respondJSON(w, http.StatusOK, messageResponses(messages))
+	return respondJSON(w, http.StatusOK, mapSlice(messages, messageResponse))
 }
 
 func (h *ChatMessageHandler) GetChatMessageByUUID(r *http.Request, _ apicontract.NoBody) (messageHTTPResponse, error) {

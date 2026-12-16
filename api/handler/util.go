@@ -48,6 +48,16 @@ func positiveInt32Param(r *http.Request, name string) (int32, error) {
 func positiveInt64Param(r *http.Request, name string) (int64, error) {
 	return httpx.Int64Param(r, name)
 }
+
+// mapSlice converts each item; it returns a non-nil slice so empty lists encode as [].
+func mapSlice[T, R any](items []T, convert func(T) R) []R {
+	result := make([]R, len(items))
+	for i, item := range items {
+		result[i] = convert(item)
+	}
+	return result
+}
+
 func pageResponse[T any](items []T, total int64, page httpx.Page) httpx.PageResponse[T] {
 	return httpx.PageResponse[T]{Items: items, Total: total, Limit: page.Limit, Offset: page.Offset}
 }

@@ -176,9 +176,5 @@ func (h *AdminHandler) SessionMessagesHandler(w http.ResponseWriter, r *http.Req
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	response := make([]adminMessageHTTPResponse, 0, len(messages))
-	for _, message := range messages {
-		response = append(response, adminMessageResponse(message))
-	}
-	return respondJSON(w, http.StatusOK, response)
+	return respondJSON(w, http.StatusOK, mapSlice(messages, adminMessageResponse))
 }
