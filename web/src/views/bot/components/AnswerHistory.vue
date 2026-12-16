@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NPagination, NSpin } from 'naive-ui'
 import { useQuery } from '@tanstack/vue-query'
-import Message from './Message/index.vue'
+import Message from '@/views/snapshot/components/Message/index.vue'
 import { listBotAnswerHistory } from '@/api/generated_client'
 import { SvgIcon } from '@/components/common'
 

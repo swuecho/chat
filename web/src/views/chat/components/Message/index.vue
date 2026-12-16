@@ -56,47 +56,14 @@ const code = computed(() => {
   return props?.model?.includes('davinci') ?? false
 })
 
-function handleRegenerate() {
-  emit('regenerate')
-}
-
-function handleCopy() {
-  if (copyText)
-    copyText({ text: props.text ?? '' })
-  else
-    console.error('copyText function is not available')
-}
-
 function handleEdit() {
   editedText.value = props.text || ''
   showEditModal.value = true
 }
 
 function handleEditConfirm() {
-  if (emit)
-    emit('afterEdit', props.index, editedText.value)
-
+  emit('afterEdit', props.index, editedText.value)
   showEditModal.value = false
-}
-
-function handleDelete() {
-  emit('delete')
-}
-
-function handleUseQuestion(question: string) {
-  emit('useQuestion', question)
-}
-
-function handleGenerateMoreSuggestions() {
-  emit('generateMoreSuggestions')
-}
-
-function handlePreviousSuggestionsBatch() {
-  emit('previousSuggestionsBatch')
-}
-
-function handleNextSuggestionsBatch() {
-  emit('nextSuggestionsBatch')
 }
 </script>
 
@@ -142,7 +109,7 @@ function handleNextSuggestionsBatch() {
             <HoverButton
               :tooltip="$t('common.delete')"
               class="transition text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300"
-              @click="handleDelete"
+              @click="emit('delete')"
             >
               <SvgIcon icon="ri:delete-bin-line" />
             </HoverButton>
@@ -157,14 +124,14 @@ function handleNextSuggestionsBatch() {
             <HoverButton
               :tooltip="$t('common.regenerate')"
               class="chat-message-regenerate transition text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300"
-              @click="handleRegenerate"
+              @click="emit('regenerate')"
             >
               <SvgIcon icon="ri:restart-line" />
             </HoverButton>
             <HoverButton
               :tooltip="$t('chat.copy')"
               class="transition text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300"
-              @click="handleCopy"
+              @click="copyText({ text: text ?? '' })"
             >
               <SvgIcon icon="ri:file-copy-2-line" />
             </HoverButton>
@@ -175,9 +142,9 @@ function handleNextSuggestionsBatch() {
           :questions="suggestedQuestions || []"
           :loading="suggestedQuestionsLoading && (!suggestedQuestions || suggestedQuestions.length === 0)"
           :batches="suggestedQuestionsBatches" :current-batch="currentSuggestedQuestionsBatch"
-          :generating="suggestedQuestionsGenerating" @use-question="handleUseQuestion"
-          @generate-more="handleGenerateMoreSuggestions" @previous-batch="handlePreviousSuggestionsBatch"
-          @next-batch="handleNextSuggestionsBatch"
+          :generating="suggestedQuestionsGenerating" @use-question="emit('useQuestion', $event)"
+          @generate-more="emit('generateMoreSuggestions')" @previous-batch="emit('previousSuggestionsBatch')"
+          @next-batch="emit('nextSuggestionsBatch')"
         />
       </div>
     </div>

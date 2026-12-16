@@ -14,9 +14,10 @@ import { t } from '@/locales'
 import { displayLocaleDate } from '@/utils/date'
 import { useUserStore } from '@/store'
 
+// Read-only message used by snapshot and bot pages. Comments are enabled when sessionUuid is set.
 interface Props {
-  sessionUuid: string
-  uuid: string
+  sessionUuid?: string
+  uuid?: string
   index: number
   dateTime: string
   model: string
@@ -53,7 +54,7 @@ const options = [
 
 const mutation = useMutation({
   mutationFn: () => createChatComment({
-    path: { sessionUUID: props.sessionUuid, messageUUID: props.uuid },
+    path: { sessionUUID: props.sessionUuid ?? '', messageUUID: props.uuid ?? '' },
     body: { content: commentContent.value },
   }),
   onSuccess: () => {
@@ -62,7 +63,6 @@ const mutation = useMutation({
 })
 
 async function handleComment() {
-  console.log('commenting')
   try {
     isCommenting.value = true
 
@@ -72,8 +72,7 @@ async function handleComment() {
     commentContent.value = ''
   }
   catch (error) {
-    console.log(error)
-    console.log('failed')
+    console.error(error)
     nui_msg.error(t('chat.commentFailed'))
   }
   finally {
@@ -145,6 +144,7 @@ const filterComments = computed(() => {
           </button>
           -->
             <button
+              v-if="sessionUuid"
               class="mb-2 transition text-neutral-300 hover:text-neutral-800 dark:hover:text-neutral-300"
               @click="showCommentModal = true"
             >

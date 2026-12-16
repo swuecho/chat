@@ -19,7 +19,7 @@ import {
 } from 'naive-ui'
 import { useQuery } from '@tanstack/vue-query'
 import Header from '../snapshot/components/Header/index.vue'
-import Message from './components/Message/index.vue'
+import Message from '../snapshot/components/Message/index.vue'
 import AnswerHistory from './components/AnswerHistory.vue'
 import { useCopyCode } from '@/hooks/useCopyCode'
 import { useSnapshotActions } from '@/hooks/useSnapshotActions'
