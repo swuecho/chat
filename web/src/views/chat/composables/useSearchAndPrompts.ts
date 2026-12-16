@@ -3,7 +3,8 @@ import { storeToRefs } from 'pinia'
 import type { AutoCompleteOption } from 'naive-ui'
 import type { OnSelect } from 'naive-ui/es/auto-complete/src/interface'
 import { useDebounce } from './usePerformanceOptimizations'
-import { usePromptStore, useSessionStore } from '@/store'
+import { usePromptStore } from '@/store'
+import { useChatRoute } from './useChatRoute'
 import { useAllSessionsQuery } from '@/hooks/useSessions'
 
 interface PromptItem {
@@ -20,7 +21,7 @@ type SearchOption = AutoCompleteOption & { label: string, value: string }
 
 export function useSearchAndPrompts() {
   const prompt = ref<string>('')
-  const sessionStore = useSessionStore()
+  const { goToSession } = useChatRoute()
   // Session search only runs after '/', so fetch the cross-workspace list then.
   const { data: allSessionsData } = useAllSessionsQuery(() => prompt.value.startsWith('/'))
   const promptStore = usePromptStore()
@@ -96,7 +97,7 @@ export function useSearchAndPrompts() {
       const session = allSessionsData.value?.find(s => s.uuid === sessionUuid)
       if (session && session.workspaceUuid) {
         // Switch to the workspace and session
-        sessionStore.setActiveSession(session.workspaceUuid, sessionUuid)
+        void goToSession(session.workspaceUuid, sessionUuid)
       }
     }
   }

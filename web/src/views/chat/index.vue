@@ -1,42 +1,61 @@
 <script lang='ts' setup>
-import { computed, onMounted, watch } from 'vue'
+import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import Conversation from './components/Conversation.vue'
 import { useChatRoute } from './composables/useChatRoute'
-import { useWorkspaceStore } from '@/store/modules/workspace'
-import { useSessionStore } from '@/store/modules/session'
+import { checkChatTarget, resolveChatTarget } from './routeResolver'
+import { rememberActiveSession } from '@/hooks/useWorkspaces'
+import { useAuthStore } from '@/store'
 
-const { workspaceUuid, sessionUuid: urlSessionUuid } = useChatRoute()
-const workspaceStore = useWorkspaceStore()
-const sessionStore = useSessionStore()
+// The route owns the active workspace and session
+// (docs/dev/frontend-server-state.md §2.3). This view completes incomplete
+// URLs, redirects stale ones, and remembers the session being viewed.
+const router = useRouter()
+const authStore = useAuthStore()
+const { workspaceUuid, sessionUuid } = useChatRoute()
+const failed = ref(false)
 
-// Until the route resolver lands (docs/dev/frontend-server-state.md, step 3),
-// a URL without a session falls back to the session store.
-const sessionUuid = computed(() => urlSessionUuid.value || sessionStore.activeSessionUuid || '')
+watch([workspaceUuid, sessionUuid, () => authStore.isValid], async ([ws, session, isValid]) => {
+  if (!isValid)
+    return
+  failed.value = false
+  // Navigation may move on while we wait; only redirect the URL we checked.
+  const stillHere = () => workspaceUuid.value === ws && sessionUuid.value === session
+  try {
+    if (!ws || !session) {
+      const target = await resolveChatTarget(ws)
+      if (stillHere())
+        await router.replace({ name: 'WorkspaceChat', params: { workspaceUuid: target.workspaceUuid, uuid: target.sessionUuid } })
+      return
+    }
 
-// Set active workspace when workspace is specified in URL
-watch(workspaceUuid, (newWorkspaceUuid, oldWorkspaceUuid) => {
-  // Only update if workspace actually changed and not during initial navigation
-  if (newWorkspaceUuid
-    && newWorkspaceUuid !== oldWorkspaceUuid
-    && newWorkspaceUuid !== workspaceStore.activeWorkspaceUuid
-    && !sessionStore.isSwitchingSession) {
-    console.log('Setting active workspace from URL:', newWorkspaceUuid)
-    workspaceStore.setActiveWorkspace(newWorkspaceUuid)
+    const redirect = await checkChatTarget(ws, session)
+    if (!stillHere())
+      return
+    if (!redirect) {
+      rememberActiveSession(ws, session)
+      return
+    }
+    if ('sessionUuid' in redirect)
+      await router.replace({ name: 'WorkspaceChat', params: { workspaceUuid: redirect.workspaceUuid, uuid: redirect.sessionUuid } })
+    else if (redirect.workspaceUuid)
+      await router.replace({ name: 'WorkspaceChat', params: { workspaceUuid: redirect.workspaceUuid } })
+    else
+      await router.replace({ name: 'DefaultWorkspace' })
+  }
+  catch (error) {
+    console.error('Failed to open the chat:', error)
+    if (stillHere())
+      failed.value = true
   }
 }, { immediate: true })
-
-// Handle initial workspace setting on mount
-onMounted(() => {
-  if (workspaceUuid.value && workspaceUuid.value !== workspaceStore.activeWorkspaceUuid)
-    workspaceStore.setActiveWorkspace(workspaceUuid.value)
-})
 </script>
 
 <template>
   <div class="h-full flex">
-    <Conversation v-if="sessionUuid" :session-uuid="sessionUuid" />
+    <Conversation v-if="sessionUuid" :key="sessionUuid" :session-uuid="sessionUuid" />
     <div v-else class="h-full w-full flex items-center justify-center text-gray-500">
-      Loading...
+      {{ failed ? $t('common.fetchFailed') : 'Loading...' }}
     </div>
   </div>
 </template>

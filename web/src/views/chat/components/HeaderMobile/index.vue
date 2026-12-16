@@ -2,8 +2,9 @@
 import { computed, nextTick } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { HoverButton, SvgIcon } from '@/components/common'
-import { useAppStore, useSessionStore } from '@/store'
+import { useAppStore } from '@/store'
 import { useSession } from '@/hooks/useSessions'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 
 interface Emit {
   (ev: 'snapshot'): void
@@ -14,10 +15,10 @@ interface Emit {
 const emit = defineEmits<Emit>()
 
 const appStore = useAppStore()
-const sessionStore = useSessionStore()
+const { sessionUuid } = useChatRoute()
 
 const collapsed = computed(() => appStore.siderCollapsed)
-const currentChatSession = useSession(() => sessionStore.activeSessionUuid)
+const currentChatSession = useSession(sessionUuid)
 
 function handleUpdateCollapsed() {
   appStore.setSiderCollapsed(!collapsed.value)

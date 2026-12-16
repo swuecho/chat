@@ -2,16 +2,12 @@ import { watch } from 'vue'
 import { queryClient } from '@/plugins/queryClient'
 import { useAuthStore } from '@/store/modules/auth'
 import { useMessageStore } from '@/store/modules/message'
-import { useSessionStore } from '@/store/modules/session'
-import { useWorkspaceStore } from '@/store/modules/workspace'
 import { getUserId } from '@/utils/jwt'
 
 // Drops every piece of state that belongs to the signed-in user: the query
 // cache and the Pinia stores that still cache server data.
 export function resetClientState() {
   queryClient.clear()
-  useWorkspaceStore().$reset()
-  useSessionStore().$reset()
   useMessageStore().$reset()
 }
 

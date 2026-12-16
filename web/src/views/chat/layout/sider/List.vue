@@ -1,11 +1,11 @@
 <script setup lang='ts'>
 import { computed, ref } from 'vue'
 import { NInput, NPopconfirm, NScrollbar, NTooltip, useMessage } from 'naive-ui'
-import { debounce } from 'lodash'
 import { SvgIcon } from '@/components/common'
-import { useAppStore, useSessionStore, useWorkspaceStore } from '@/store'
+import { useAppStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { findCachedSession, renameSession, useWorkspaceSessionsQuery } from '@/hooks/useSessions'
+import { deleteSession, findCachedSession, renameSession, useWorkspaceSessionsQuery } from '@/hooks/useSessions'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 import ModelAvatar from '@/views/components/Avatar/ModelAvatar.vue'
 import { t } from '@/locales'
 
@@ -13,45 +13,26 @@ const { isMobile } = useBasicLayout()
 const nui_msg = useMessage()
 
 const appStore = useAppStore()
-const sessionStore = useSessionStore()
-const workspaceStore = useWorkspaceStore()
+const { workspaceUuid, sessionUuid, goToSession, goToWorkspace } = useChatRoute()
 
-const { data: sessions, isError } = useWorkspaceSessionsQuery(() => workspaceStore.activeWorkspaceUuid)
+const { data: sessions, isError } = useWorkspaceSessionsQuery(workspaceUuid)
 const dataSources = computed(() => sessions.value ?? [])
 
 // Renaming is view state: the title is saved only when the user confirms it.
 const editingUuid = ref<string | null>(null)
 const draftTitle = ref('')
 
-async function handleSelect(uuid: string) {
-  if (isActive(uuid))
+// Selecting is navigation: the router keeps the last click, so no debounce or
+// in-flight flag is needed. No "already active" check either: while a click is
+// still navigating, the route shows the previous session, and clicking back to
+// it must still win. Pushing the current route again is a no-op.
+function handleSelect(uuid: string) {
+  if (!workspaceUuid.value)
     return
-
-  // Prevent multiple rapid session switches
-  if (sessionStore.isSwitchingSession)
-    return
-
-  try {
-    const session = findCachedSession(uuid)
-    if (session && session.workspaceUuid)
-      await sessionStore.setActiveSession(session.workspaceUuid, uuid)
-
-    if (isMobile.value)
-      appStore.setSiderCollapsed(true)
-  }
-  catch (error) {
-    console.error('Error handling session select:', error)
-  }
+  void goToSession(workspaceUuid.value, uuid)
+  if (isMobile.value)
+    appStore.setSiderCollapsed(true)
 }
-
-// Use debounce to prevent rapid session switching
-// Debounce waits for user to stop clicking before executing
-const debouncedHandleSelect = debounce((uuid: string) => {
-  handleSelect(uuid)
-}, 200, {
-  leading: true, // Execute immediately on first call
-  trailing: false, // Don't execute again after delay
-})
 
 function handleEdit({ uuid, title }: Chat.Session, event?: MouseEvent) {
   event?.stopPropagation()
@@ -78,7 +59,10 @@ async function handleSave(event?: Event) {
 async function handleDelete(uuid: string, event?: MouseEvent | TouchEvent) {
   event?.stopPropagation()
   try {
-    await sessionStore.deleteSession(uuid)
+    await deleteSession(uuid)
+    // The workspace root opens the next session.
+    if (isActive(uuid) && workspaceUuid.value)
+      await goToWorkspace(workspaceUuid.value, { replace: true })
   }
   catch (error) {
     console.error('Failed to delete session:', error)
@@ -91,7 +75,7 @@ function handleEnter(event: KeyboardEvent) {
 }
 
 function isActive(uuid: string) {
-  return sessionStore.activeSessionUuid === uuid
+  return sessionUuid.value === uuid
 }
 </script>
 
@@ -114,7 +98,7 @@ function isActive(uuid: string) {
           <a
             class="relative flex items-center gap-2 px-3 py-2 break-all border rounded-sm cursor-pointer hover:bg-neutral-100 group dark:border-neutral-800 dark:hover:bg-[#24272e]"
             :class="isActive(item.uuid) && ['border-[#4b9e5f]', 'bg-neutral-100', 'text-[#4b9e5f]', 'dark:bg-[#24272e]', 'dark:border-[#4b9e5f]', 'pr-14']"
-            @click="debouncedHandleSelect(item.uuid)"
+            @click="handleSelect(item.uuid)"
           >
             <span>
               <ModelAvatar :model="item.model" />
