@@ -16,9 +16,9 @@ const show = ref(false)
 
 const isAdminUser = computed(() => isAdmin(authStore.getToken ?? ''))
 
-function handleLogout() {
+async function handleLogout() {
   // Removing the token also resets the query cache and chat stores (see store/resetClientState.ts).
-  authStore.removeToken()
+  await authStore.logout()
   userStore.resetUserInfo()
 }
 

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { watch } from 'vue'
 import { getExpiresIn, getToken, removeExpiresIn, removeToken, setExpiresIn, setToken } from './helper'
 import { createClient } from '@/api/generated/client'
-import { refreshAccessToken } from '@/api/generated/sdk.gen'
+import { logout, refreshAccessToken } from '@/api/generated/sdk.gen'
 
 let activeRefreshPromise: Promise<string | void> | null = null
 const refreshClient = createClient({ credentials: 'include', throwOnError: true })
@@ -112,6 +112,19 @@ export const useAuthStore = defineStore('auth-store', {
 
       activeRefreshPromise = refreshOperation
       return refreshOperation
+    },
+    // Ends the session on the server too. The backend clears the refresh
+    // cookie; without that, the next request would refresh the token and sign
+    // the user straight back in. Local state is cleared even if the call fails.
+    async logout() {
+      try {
+        await logout({ client: refreshClient })
+      }
+      catch (error) {
+        console.warn('Server logout failed:', error)
+      }
+      this.removeToken()
+      this.removeExpiresIn()
     },
     setExpiresIn(expiresIn: number) {
       this.expiresIn = expiresIn
