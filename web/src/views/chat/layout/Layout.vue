@@ -65,8 +65,9 @@ watch(() => authStore.isValid, async (isValid) => {
   if (isValid && !workspaceStore.activeWorkspaceUuid) {
     console.log('User is now authenticated and no workspace is active, initializing...')
     try {
-      // Initialize only the active workspace instead of all workspaces
-      await workspaceStore.initializeActiveWorkspace()
+      // Keep the workspace from the URL (e.g. after logging in on a deep link)
+      const routeWorkspaceUuid = router.currentRoute.value.params.workspaceUuid as string || undefined
+      await workspaceStore.initializeActiveWorkspace(routeWorkspaceUuid)
       console.log('Active workspace initialized after auth state change')
     }
     catch (error) {

@@ -34,8 +34,10 @@ export function setupPageGuard(router: Router) {
     const auth_store = useAuthStore(store)
     await ensureFreshToken(auth_store)
 
-    // Handle workspace context from URL
-    if (to.name === 'WorkspaceChat' && to.params.workspaceUuid) {
+    // Handle workspace context from URL. Skip it when signed out: these calls
+    // would each attempt a token refresh and fail, and Layout re-syncs the
+    // route's workspace once the user logs in.
+    if (to.name === 'WorkspaceChat' && to.params.workspaceUuid && auth_store.isValid) {
       const workspaceStore = useWorkspaceStore(store)
       const sessionStore = useSessionStore(store)
       const workspaceUuid = to.params.workspaceUuid as string
@@ -43,7 +45,14 @@ export function setupPageGuard(router: Router) {
       // Only set active workspace if it's different and not already loading
       if (workspaceUuid !== workspaceStore.activeWorkspaceUuid && !workspaceStore.isLoading) {
         console.log('Setting workspace from URL:', workspaceUuid)
-        await workspaceStore.setActiveWorkspace(workspaceUuid)
+        try {
+          await workspaceStore.setActiveWorkspace(workspaceUuid)
+        }
+        catch (error) {
+          // A failed sync must not abort navigation: on the first route that
+          // leaves the app on its loading screen with no login prompt.
+          console.error('Failed to set workspace from URL:', error)
+        }
       }
 
       // Sync active session from URL without triggering another navigation
