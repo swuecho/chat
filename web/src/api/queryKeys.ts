@@ -32,3 +32,27 @@ export const chatModelKeys = {
   title: ['chat_models', 'title'] as const,
   suggestion: ['chat_models', 'suggestion'] as const,
 }
+
+// Snapshots and bots (a bot is a snapshot of type 'chatbot'). The snapshot
+// and bot list pages fetch on mount and are not cached.
+export const snapshotKeys = {
+  all: ['snapshots'] as const,
+  detail: (uuid: string) => ['snapshots', 'detail', uuid] as const,
+  comments: (snapshotUuid: string) => ['snapshots', 'comments', snapshotUuid] as const,
+  // Bots offered in the chat's prompt gallery.
+  bots: () => ['snapshots', 'bots'] as const,
+  botAnswers: (botUuid: string, page: number, pageSize: number) => ['snapshots', 'bot-answers', botUuid, page, pageSize] as const,
+}
+
+export const fileKeys = {
+  all: ['files'] as const,
+  bySession: (sessionUuid: string) => ['files', sessionUuid] as const,
+}
+
+// Server-side artifact and tool instructions shown in session settings.
+export const chatInstructionsKey = ['chat-instructions'] as const
+
+export const adminKeys = {
+  all: ['admin'] as const,
+  sessionMessages: (sessionId: string | number) => ['admin', 'session-messages', sessionId] as const,
+}

@@ -1,12 +1,16 @@
 <script lang='ts' setup>
-import { computed, ref } from 'vue'
 import { useDialog } from 'naive-ui'
 import { useErrorHandling } from '../composables/useErrorHandling'
 import Message from './Message/index.vue'
-import { useMessageStore } from '@/store'
 import { useSession } from '@/hooks/useSessions'
-import { useChat } from '@/views/chat/hooks/useChat'
-import { updateChatData } from '@/api/content'
+import {
+  deleteMessage,
+  editMessageText,
+  generateMoreSuggestions,
+  stepSuggestionBatch,
+  toggleMessagePin,
+  useMessagesQuery,
+} from '@/hooks/useMessages'
 import { useCopyCode } from '@/views/chat/hooks/useCopyCode'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
@@ -23,112 +27,73 @@ const props = defineProps({
 })
 const emit = defineEmits(['useQuestion'])
 const dialog = useDialog()
-const { updateChatText, updateChat } = useChat()
 const { handleApiError } = useErrorHandling()
 const { isMobile } = useBasicLayout()
 
 useCopyCode()
 
-const messageStore = useMessageStore()
-const dataSources = computed(() => messageStore.getChatSessionDataByUuid(props.sessionUuid))
+const { data: messages } = useMessagesQuery(() => props.sessionUuid)
 const chatSession = useSession(() => props.sessionUuid)
 
-const shouldShowMessage = (_message: Chat.Message) => true
-const getDisplayText = (text: string) => text || ''
-
-// The user wants to delete the message with the given index.
-// If the message is already being deleted, we ignore the request.
-// If the user confirms that they want to delete the message, we call
-// the deleteChatByUuid function from the chat store.
-function handleDelete(index: number) {
+function handleDelete(messageUuid: string) {
   dialog.warning({
     title: t('chat.deleteMessage'),
     content: t('chat.deleteMessageConfirm'),
     positiveText: t('common.yes'),
     negativeText: t('common.no'),
     onPositiveClick: async () => {
-      const message = dataSources.value[index]
-      if (message && message.uuid)
-        messageStore.removeMessage(props.sessionUuid, message.uuid)
+      try {
+        await deleteMessage(props.sessionUuid, messageUuid)
+      }
+      catch (error) {
+        handleApiError(error, 'delete-message')
+      }
     },
   })
 }
 
-function handleAfterEdit(index: number, text: string) {
-  console.log(index, text)
-  updateChatText(
-    props.sessionUuid,
-    index,
-    text,
-  )
-}
-
-function handleUseQuestion(question: string) {
-  emit('useQuestion', question)
-}
-
-const pining = ref<boolean>(false)
-
-async function handleTogglePin(index: number) {
-  if (pining.value)
-    return
-  const messages = messageStore.getChatSessionDataByUuid(props.sessionUuid)
-  const message = messages?.[index] ?? null
-  if (message == null)
-    return
-
-  const previousPin = message.isPin
-  message.isPin = !message.isPin
+async function handleAfterEdit(messageUuid: string, text: string) {
   try {
-    pining.value = true
-    await updateChatData(message)
-    updateChat(
-      props.sessionUuid,
-      index,
-      message,
-    )
+    await editMessageText(props.sessionUuid, messageUuid, text)
   }
   catch (error) {
-    message.isPin = previousPin
+    handleApiError(error, 'edit-message')
+  }
+}
+
+const pinning = new Set<string>()
+
+async function handleTogglePin(messageUuid: string) {
+  if (pinning.has(messageUuid))
+    return
+  pinning.add(messageUuid)
+  try {
+    await toggleMessagePin(props.sessionUuid, messageUuid)
+  }
+  catch (error) {
     handleApiError(error, 'toggle-pin')
   }
   finally {
-    pining.value = false
+    pinning.delete(messageUuid)
   }
 }
 
-// Handle suggested questions functionality
-async function handleGenerateMoreSuggestions(index: number) {
-  const message = dataSources.value[index]
-  if (message && message.uuid) {
-    try {
-      await messageStore.generateMoreSuggestedQuestions(props.sessionUuid, message.uuid)
-    }
-    catch (error) {
-      handleApiError(error, 'generate-more-suggestions')
-    }
+async function handleGenerateMoreSuggestions(messageUuid: string) {
+  try {
+    await generateMoreSuggestions(props.sessionUuid, messageUuid)
   }
-}
-
-function handlePreviousSuggestionsBatch(index: number) {
-  const message = dataSources.value[index]
-  if (message && message.uuid)
-    messageStore.previousSuggestedQuestionsBatch(props.sessionUuid, message.uuid)
-}
-
-function handleNextSuggestionsBatch(index: number) {
-  const message = dataSources.value[index]
-  if (message && message.uuid)
-    messageStore.nextSuggestedQuestionsBatch(props.sessionUuid, message.uuid)
+  catch (error) {
+    handleApiError(error, 'generate-more-suggestions')
+  }
 }
 </script>
 
 <template>
-  <template v-for="(item, index) of dataSources" :key="item.uuid || `message-${index}`">
-    <div v-if="shouldShowMessage(item)" class="message-wrapper" :class="[{ 'first-message-sticky': index === 0 && !isMobile }]">
+  <template v-for="(item, index) of messages ?? []" :key="item.uuid">
+    <div class="message-wrapper" :class="[{ 'first-message-sticky': index === 0 && !isMobile }]">
       <Message
         :date-time="item.dateTime"
-        :model="item?.model || chatSession?.model" :text="getDisplayText(item.text)" :inversion="item.inversion" :error="item.error"
+        :model="item?.model || chatSession?.model" :text="item.text || ''" :inversion="item.inversion" :error="item.error"
         :is-prompt="item.isPrompt" :is-pin="item.isPin" :loading="item.loading" :index="index"
         :artifacts="item.artifacts" :suggested-questions="item.suggestedQuestions"
         :suggested-questions-loading="item.suggestedQuestionsLoading"
@@ -137,14 +102,14 @@ function handleNextSuggestionsBatch(index: number) {
         :suggested-questions-generating="item.suggestedQuestionsGenerating"
         :explore-mode="chatSession?.exploreMode"
         :is-sticky="index === 0"
-        @regenerate="onRegenerate(index)"
-        @toggle-pin="handleTogglePin(index)"
-        @delete="handleDelete(index)"
-        @after-edit="handleAfterEdit"
-        @use-question="handleUseQuestion"
-        @generate-more-suggestions="handleGenerateMoreSuggestions(index)"
-        @previous-suggestions-batch="handlePreviousSuggestionsBatch(index)"
-        @next-suggestions-batch="handleNextSuggestionsBatch(index)"
+        @regenerate="onRegenerate(item.uuid)"
+        @toggle-pin="handleTogglePin(item.uuid)"
+        @delete="handleDelete(item.uuid)"
+        @after-edit="(_index: number, text: string) => handleAfterEdit(item.uuid, text)"
+        @use-question="(question: string) => emit('useQuestion', question)"
+        @generate-more-suggestions="handleGenerateMoreSuggestions(item.uuid)"
+        @previous-suggestions-batch="stepSuggestionBatch(sessionUuid, item.uuid, -1)"
+        @next-suggestions-batch="stepSuggestionBatch(sessionUuid, item.uuid, 1)"
       />
     </div>
   </template>

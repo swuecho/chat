@@ -7,6 +7,7 @@ import { usePromptStore } from '@/store/modules'
 import { getChatSnapshot, listChatSnapshots } from '@/api/generated_client'
 import { SvgIcon } from '@/components/common'
 import { t } from '@/locales'
+import { snapshotKeys } from '@/api/queryKeys'
 
 interface Emit {
   (ev: 'usePrompt', key: string, prompt: string): void
@@ -17,7 +18,7 @@ const promptStore = usePromptStore()
 
 // Fetch bots data
 const { data: bots } = useQuery({
-  queryKey: ['bots'],
+  queryKey: snapshotKeys.bots(),
   queryFn: async () => (await listChatSnapshots({ query: { type: 'chatbot' } })).items,
 })
 

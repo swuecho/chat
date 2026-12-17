@@ -4,6 +4,7 @@ import { nextTick, ref } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { updateChatSnapshot } from '@/api/generated_client'
+import { snapshotKeys } from '@/api/queryKeys'
 
 const props = defineProps<Props>()
 
@@ -43,7 +44,7 @@ const { mutate } = useMutation({
     body: { title: variables.title, summary: props.summary ?? '' },
   }),
   onSuccess: (data) => {
-    queryClient.setQueriesData({ queryKey: ['chatSnapshot', uuid] }, data)
+    queryClient.setQueryData(snapshotKeys.detail(uuid), data)
   },
 })
 

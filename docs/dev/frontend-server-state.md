@@ -232,6 +232,14 @@ export function messageCache(qc: QueryClient, sessionUuid: string) {
 }
 ```
 
+**As shipped in step 4b** (`web/src/hooks/useMessages.ts`), with these differences from the plan above:
+
+- The helper lives in `hooks/useMessages.ts` next to `useMessagesQuery`, like `useSessions.ts`. The delta batcher is `createAnswerWriter(cache, id, schedule)`: deltas are buffered and written once per animation frame, and any other event (id swap, suggestions) flushes first, so order is kept. The scheduler is injectable for tests.
+- There is no `chatUi.streaming` map. `Conversation` is keyed by session and aborts its streams on unmount, so `loading` stays per-component state. The placeholder answer still carries `loading: true` in the cache. It is a client-only row (`pending:<chatUuid>`) until the stream reports the server id, and every stream ends in a reconcile or an error patch, so a stale `loading` can't persist.
+- The suggestion batch cursor stays on the cached message. Messages are `staleTime: Infinity`, so only a reconcile resets it to the latest batch, which is what a fresh load shows anyway.
+- A failed answer that never got a server id stays `pending:`. Deleting it is local-only. Regenerating it asks again for the user message before it, instead of sending the placeholder id to the server.
+- Regenerate now reconciles at the end too (before 4b, it never refetched, so an aborted regenerate left a spinner until the next reload).
+
 ### 2.6 What stays in Pinia
 
 - `app`, `auth`, `user`, `prompt`: unchanged.
@@ -302,6 +310,7 @@ Each step is one PR that ships alone and leaves the app working. Stores shrink s
 
 - Move `'fileList'`, `'chatSnapshot'`, `'conversationComments'`, `'bots'`, `'botAnswerHistory'`, `'chat_instructions'` and `'sessionMessages'` keys into `queryKeys.ts`. Make sure snapshot and bot creation (`useChatActions.ts`) invalidate `['bots']` and the snapshot list.
 - Verify: type-check, `00_chat_gpt_web.spec.ts`, manual snapshot/bot pages.
+- As shipped: `snapshotKeys` (detail, comments, bots, botAnswers), `fileKeys`, `chatInstructionsKey` and `adminKeys` in `queryKeys.ts`. Creating or deleting a bot invalidates `snapshotKeys.bots()`; deleting a snapshot or bot drops its detail entry. The snapshot and bot list pages fetch on mount and aren't cached, so there is no snapshot list key to invalidate. `api/__tests__/queryKeys.test.ts` fails if a `queryKey` is written as an inline array anywhere else.
 
 Steps 1→2→3→4b are ordered. 4a is independent, and 5 can happen any time after 0.
 

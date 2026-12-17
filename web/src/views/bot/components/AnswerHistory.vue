@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/vue-query'
 import Message from '@/views/snapshot/components/Message/index.vue'
 import { listBotAnswerHistory } from '@/api/generated_client'
 import { SvgIcon } from '@/components/common'
+import { snapshotKeys } from '@/api/queryKeys'
 
 const props = defineProps<{
   botUuid: string
@@ -15,7 +16,7 @@ const page = ref(1)
 const pageSize = ref(10)
 
 const { data: historyData, isLoading: isHistoryLoading } = useQuery({
-  queryKey: computed(() => ['botAnswerHistory', props.botUuid, page.value, pageSize.value]),
+  queryKey: computed(() => snapshotKeys.botAnswers(props.botUuid, page.value, pageSize.value)),
   queryFn: () => listBotAnswerHistory({
     path: { bot_uuid: props.botUuid },
     query: { limit: pageSize.value, offset: (page.value - 1) * pageSize.value },

@@ -10,6 +10,7 @@ import AvatarComponent from '@/views/components/Avatar/MessageAvatar.vue'
 import { t } from '@/locales'
 import { displayLocaleDate } from '@/utils/date'
 import { copyText } from '@/utils/format'
+import { adminKeys } from '@/api/queryKeys'
 
 interface Props {
   visible: boolean
@@ -34,7 +35,7 @@ const show = computed({
 
 // Fetch session messages when modal opens
 const { data: messages, isLoading, error } = useQuery({
-  queryKey: ['sessionMessages', props.sessionId],
+  queryKey: computed(() => adminKeys.sessionMessages(props.sessionId)),
   queryFn: async () => {
     if (!props.sessionId)
       return []
