@@ -15,7 +15,7 @@ import {
 import WorkspaceCard from './WorkspaceCard.vue'
 import WorkspaceModal from './WorkspaceModal.vue'
 import { SvgIcon } from '@/components/common'
-import { useWorkspaceStore } from '@/store/modules/workspace'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 import {
   useCreateWorkspaceMutation,
   useDeleteWorkspaceMutation,
@@ -36,7 +36,7 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
-const workspaceStore = useWorkspaceStore()
+const { goToWorkspace } = useChatRoute()
 const message = useMessage()
 const dialog = useDialog()
 
@@ -154,7 +154,7 @@ async function handleSetDefaultWorkspace(workspace: Chat.Workspace) {
 }
 
 async function handleWorkspaceCreated(workspace: Chat.Workspace) {
-  await workspaceStore.setActiveWorkspace(workspace.uuid)
+  await goToWorkspace(workspace.uuid)
   message.success(`Created and switched to ${workspace.name}`)
   showCreateModal.value = false
 }

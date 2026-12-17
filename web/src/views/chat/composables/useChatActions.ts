@@ -2,14 +2,15 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import { createChatBot, createChatSnapshot } from '@/api/generated_client'
-import { useAppStore, useMessageStore, useSessionStore } from '@/store'
+import { useAppStore, useMessageStore } from '@/store'
+import { useChatRoute } from './useChatRoute'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
 
 export function useChatActions(sessionUuidRef: Ref<string>) {
   const dialog = useDialog()
   const nui_msg = useMessage()
-  const sessionStore = useSessionStore()
+  const { openNewSession } = useChatRoute()
   const messageStore = useMessageStore()
   const appStore = useAppStore()
   const { isMobile } = useBasicLayout()
@@ -24,7 +25,7 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
     if (dataSources.length > 0) {
       const new_chat_text = t('chat.new')
       try {
-        await sessionStore.createNewSession(new_chat_text)
+        await openNewSession(new_chat_text)
         if (isMobile.value)
           appStore.setSiderCollapsed(true)
       }

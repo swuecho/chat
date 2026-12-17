@@ -10,7 +10,7 @@ import {
 } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import { SvgIcon } from '@/components/common'
-import { useWorkspaceStore } from '@/store'
+import { useChatRoute } from '@/views/chat/composables/useChatRoute'
 import { useAllSessionsQuery } from '@/hooks/useSessions'
 import { t } from '@/locales'
 
@@ -33,7 +33,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<Emits>()
 
-const workspaceStore = useWorkspaceStore()
+const { workspaceUuid, goToWorkspace } = useChatRoute()
 const message = useMessage()
 
 // Icon mapping - convert icon value to full icon string
@@ -49,7 +49,7 @@ const sessionCount = computed(() =>
   allSessions.value?.filter(session => session.workspaceUuid === props.workspace.uuid).length ?? 0)
 
 const isActive = computed(() => {
-  return workspaceStore.activeWorkspaceUuid === props.workspace.uuid
+  return workspaceUuid.value === props.workspace.uuid
 })
 
 const dropdownOptions = computed((): DropdownOption[] => [
@@ -110,7 +110,7 @@ async function handleSwitchToWorkspace() {
     return
 
   try {
-    await workspaceStore.setActiveWorkspace(props.workspace.uuid)
+    await goToWorkspace(props.workspace.uuid)
     message.success(t('workspace.switchedTo', { name: props.workspace.name }))
   }
   catch (error) {

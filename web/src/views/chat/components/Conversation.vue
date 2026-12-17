@@ -14,7 +14,7 @@ import HeaderMobile from '@/views/chat/components/HeaderMobile/index.vue'
 import SessionConfig from '@/views/chat/components/Session/SessionConfig.vue'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { useMessageStore, usePromptStore, useSessionStore } from '@/store'
+import { useMessageStore, usePromptStore } from '@/store'
 import { useSession } from '@/hooks/useSessions'
 import { t } from '@/locales'
 import UploadModal from '@/views/chat/components/UploadModal.vue'
@@ -36,7 +36,6 @@ const props = defineProps({
 const searchInputRef = ref(null)
 useSlashToFocus(searchInputRef)
 const messageStore = useMessageStore()
-const sessionStore = useSessionStore()
 const promptStore = usePromptStore()
 const { handleApiError } = useErrorHandling()
 
@@ -76,7 +75,7 @@ const isArtifactEnabled = computed(() => chatSession.value?.artifactEnabled ?? f
 
 // Session loading state - combines message loading and session switching
 const isSessionLoading = computed(() => {
-  return messageStore.getIsLoadingBySession(sessionUuid.value) || sessionStore.isSwitchingSession
+  return messageStore.getIsLoadingBySession(sessionUuid.value)
 })
 
 // Destructure from composables

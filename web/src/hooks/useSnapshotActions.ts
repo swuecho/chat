@@ -5,8 +5,8 @@ import html2canvas from 'html2canvas'
 import { createChatSessionFromSnapshot } from '@/api/generated_client'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
-import { useAuthStore, useSessionStore } from '@/store'
-import { findCachedSession, invalidateSessionLists } from '@/hooks/useSessions'
+import { useAuthStore } from '@/store'
+import { fetchAllSessions, invalidateSessionLists } from '@/hooks/useSessions'
 import { getCurrentDate } from '@/utils/date'
 import { genTempDownloadLink } from '@/utils/download'
 
@@ -33,7 +33,6 @@ export function useSnapshotActions(uuid: string, conversation: Ref<Chat.Message[
   const dialog = useDialog()
   const nui_msg = useMessage()
   const authStore = useAuthStore()
-  const sessionStore = useSessionStore()
   const { isMobile } = useBasicLayout()
 
   function confirmExport(title: string, content: string, run: () => Promise<void> | void) {
@@ -81,12 +80,14 @@ export function useSnapshotActions(uuid: string, conversation: Ref<Chat.Message[
   async function handleChat() {
     if (!authStore.getToken)
       nui_msg.error(t('common.ask_user_register'))
-    window.open('/', '_blank')
+    // Open the tab now (browsers block popups opened after an await), then
+    // point it at the new session once it exists.
+    const tab = window.open('/', '_blank')
     const { sessionUuid } = await createChatSessionFromSnapshot({ path: { uuid } })
     await invalidateSessionLists()
-    const session = findCachedSession(sessionUuid)
-    if (session)
-      sessionStore.setActiveSessionWithoutNavigation(session.workspaceUuid ?? null, sessionUuid)
+    const session = (await fetchAllSessions()).find(s => s.uuid === sessionUuid)
+    if (tab && session?.workspaceUuid)
+      tab.location.href = `/#/workspace/${session.workspaceUuid}/chat/${sessionUuid}`
   }
 
   const footerClass = computed(() => isMobile.value

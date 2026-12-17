@@ -12,8 +12,9 @@ import {
 import { messageKeys, sessionKeys, workspaceKeys } from '@/api/queryKeys'
 import { getDefaultSystemPrompt } from '@/constants/chat'
 import { queryClient } from '@/plugins/queryClient'
-import { useAuthStore, useWorkspaceStore } from '@/store'
-import { toUpdateChatSessionPayload } from '@/store/modules/session/payload'
+import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/store'
+import { toUpdateChatSessionPayload } from './sessionPayload'
 
 // Session lists are server state owned by vue-query (docs/dev/frontend-server-state.md).
 // Two lists are cached, both under sessionKeys.all:
@@ -47,6 +48,15 @@ export function fetchWorkspaceSessions(workspaceUuid: string): Promise<Chat.Sess
 
 export function fetchAllSessions(): Promise<Chat.Session[]> {
   return queryClient.ensureQueryData(allSessionsQuery)
+}
+
+// Like the fetch* helpers, but always asks the server.
+export function refetchWorkspaceSessions(workspaceUuid: string): Promise<Chat.Session[]> {
+  return queryClient.fetchQuery({ ...workspaceSessionsQuery(workspaceUuid), staleTime: 0 })
+}
+
+export function refetchAllSessions(): Promise<Chat.Session[]> {
+  return queryClient.fetchQuery({ ...allSessionsQuery, staleTime: 0 })
 }
 
 // Looks a session up in every cached list. Prefers the workspace list, which
@@ -103,11 +113,11 @@ export function useAllSessionsQuery(enabled: MaybeRefOrGetter<boolean> = true) {
 }
 
 // One session, read from its workspace's list. The list is the one for the
-// session's own workspace when it is cached, else the active workspace.
+// session's own workspace when it is cached, else the route's workspace.
 export function useSession(uuid: MaybeRefOrGetter<string | null | undefined>) {
-  const workspaceStore = useWorkspaceStore()
+  const route = useRoute()
   const workspaceUuid = computed(() =>
-    findCachedSession(toValue(uuid))?.workspaceUuid ?? workspaceStore.activeWorkspaceUuid)
+    findCachedSession(toValue(uuid))?.workspaceUuid ?? (route.params.workspaceUuid as string | undefined))
   const { data } = useWorkspaceSessionsQuery(workspaceUuid)
   return computed(() => {
     const target = toValue(uuid)

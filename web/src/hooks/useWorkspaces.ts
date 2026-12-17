@@ -1,23 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ensureDefaultWorkspace } from '@/api/chat_workspace'
 import {
   autoMigrateLegacySessions,
   createWorkspace,
   deleteWorkspace,
+  listWorkspaceActiveSessions,
   listWorkspaces,
   setDefaultWorkspace,
+  setWorkspaceActiveSession,
   updateWorkspace,
   updateWorkspaceOrder,
 } from '@/api/generated_client'
 import type { UpdateWorkspaceRequest } from '@/api/generated_client'
-import { bootstrapKey, workspaceKeys } from '@/api/queryKeys'
+import { bootstrapKey, sessionKeys, workspaceKeys } from '@/api/queryKeys'
 import { queryClient as sharedQueryClient } from '@/plugins/queryClient'
-import { t } from '@/locales'
-import { useAuthStore, useSessionStore, useWorkspaceStore } from '@/store'
+import { useAuthStore } from '@/store'
 
 // Workspaces are server state owned by vue-query (docs/dev/frontend-server-state.md).
-// The workspace store keeps only which workspace is active until the route owns that.
+// Which workspace is active is the route's workspaceUuid param.
 
 // Runs once per login: moves legacy sessions into the default workspace and
 // makes sure a default workspace exists. The workspace list waits for it, so a
@@ -66,13 +68,13 @@ export function useWorkspacesQuery() {
   return useQuery({ ...workspacesQuery, enabled })
 }
 
-// The workspace list plus the active and default workspaces derived from it.
+// The workspace list plus the route's workspace and the default one.
 export function useWorkspaces() {
-  const workspaceStore = useWorkspaceStore()
+  const route = useRoute()
   const query = useWorkspacesQuery()
   const workspaces = computed(() => query.data.value ?? [])
   const activeWorkspace = computed(() =>
-    workspaces.value.find(w => w.uuid === workspaceStore.activeWorkspaceUuid) ?? null)
+    workspaces.value.find(w => w.uuid === route.params.workspaceUuid) ?? null)
   const defaultWorkspace = computed(() => workspaces.value.find(w => w.isDefault) ?? null)
   return { query, workspaces, activeWorkspace, defaultWorkspace }
 }
@@ -92,16 +94,9 @@ export function useCreateWorkspaceMutation() {
   return useMutation({
     mutationFn: async ({ name, description = '', color = '#6366f1', icon = 'folder' }: CreateWorkspaceInput) =>
       await createWorkspace({ body: { name, description, color, icon } }) as Chat.Workspace,
-    onSuccess: async (workspace) => {
+    // Opening the workspace creates its first chat (views/chat/routeResolver.ts).
+    onSuccess: (workspace) => {
       setWorkspaces(list => [...list, workspace])
-      // Every new workspace starts with one chat. The workspace still counts as
-      // created if this fails.
-      try {
-        await useSessionStore().createSessionInWorkspace(t('chat.new'), workspace.uuid)
-      }
-      catch (error) {
-        console.warn(`Failed to create the first session for workspace ${workspace.name}:`, error)
-      }
     },
   })
 }
@@ -123,18 +118,22 @@ export function useUpdateWorkspaceMutation() {
 
 export function useDeleteWorkspaceMutation() {
   const queryClient = useQueryClient()
+  const route = useRoute()
+  const router = useRouter()
   return useMutation({
     mutationFn: async (uuid: string) => {
       await deleteWorkspace({ path: { uuid } })
     },
-    onSuccess: (_, uuid) => {
+    onSuccess: async (_, uuid) => {
       setWorkspaces(list => list.filter(w => w.uuid !== uuid))
-      const workspaceStore = useWorkspaceStore()
-      workspaceStore.clearActiveSessionForWorkspace(uuid)
-      if (workspaceStore.activeWorkspaceUuid === uuid) {
-        const remaining = queryClient.getQueryData<Chat.Workspace[]>(workspaceKeys.list()) ?? []
-        workspaceStore.activeWorkspaceUuid = (remaining.find(w => w.isDefault) ?? remaining[0])?.uuid ?? null
-      }
+      queryClient.removeQueries({ queryKey: sessionKeys.byWorkspace(uuid) })
+      // The server moves the workspace's chats into the default workspace.
+      void queryClient.invalidateQueries({ queryKey: sessionKeys.all })
+      queryClient.setQueryData<ActiveSession[]>(workspaceKeys.activeSessions(),
+        list => list?.filter(a => a.workspaceUuid !== uuid))
+      // Leaving the deleted workspace: the root URL resolves to another one.
+      if (route.params.workspaceUuid === uuid)
+        await router.replace({ name: 'DefaultWorkspace' })
     },
   })
 }
@@ -177,4 +176,29 @@ export function useReorderWorkspacesMutation() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: workspaceKeys.list() }),
   })
+}
+
+// The session each workspace last showed, as remembered by the server.
+export type ActiveSession = NonNullable<Awaited<ReturnType<typeof listWorkspaceActiveSessions>>>[number]
+
+const activeSessionsQuery = {
+  queryKey: workspaceKeys.activeSessions(),
+  queryFn: () => listWorkspaceActiveSessions(),
+}
+
+export function fetchActiveSessions(): Promise<ActiveSession[]> {
+  return sharedQueryClient.ensureQueryData(activeSessionsQuery)
+}
+
+// Remembers the session the user is looking at, so reopening the workspace
+// (or the app) returns to it. Fire and forget: the cache is updated at once.
+export function rememberActiveSession(workspaceUuid: string, chatSessionUuid: string) {
+  const cached = sharedQueryClient.getQueryData<ActiveSession[]>(workspaceKeys.activeSessions())
+  if (cached?.some(a => a.workspaceUuid === workspaceUuid && a.chatSessionUuid === chatSessionUuid))
+    return
+  const entry = { workspaceUuid, chatSessionUuid, updatedAt: new Date().toISOString() }
+  sharedQueryClient.setQueryData<ActiveSession[]>(workspaceKeys.activeSessions(), list =>
+    list && [...list.filter(a => a.workspaceUuid !== workspaceUuid), entry])
+  setWorkspaceActiveSession({ path: { workspaceUuid }, body: { chatSessionUuid } })
+    .catch(error => console.warn('Failed to remember the active session:', error))
 }

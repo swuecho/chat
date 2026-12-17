@@ -12,7 +12,7 @@ vi.mock('@/api/generated_client', () => ({
   listWorkspaceSessions: vi.fn(),
   updateChatSessionTopic: vi.fn(),
 }))
-vi.mock('@/store', () => ({ useAuthStore: vi.fn(), useWorkspaceStore: vi.fn() }))
+vi.mock('@/store', () => ({ useAuthStore: vi.fn() }))
 
 const ws = 'ws-1'
 const a: Chat.Session = { uuid: 'a', title: 'A', workspaceUuid: ws, model: 'm' }
