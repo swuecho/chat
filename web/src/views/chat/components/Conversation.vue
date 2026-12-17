@@ -14,8 +14,9 @@ import HeaderMobile from '@/views/chat/components/HeaderMobile/index.vue'
 import SessionConfig from '@/views/chat/components/Session/SessionConfig.vue'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
-import { useMessageStore, usePromptStore } from '@/store'
+import { usePromptStore } from '@/store'
 import { useSession } from '@/hooks/useSessions'
+import { useMessagesQuery } from '@/hooks/useMessages'
 import { t } from '@/locales'
 import UploadModal from '@/views/chat/components/UploadModal.vue'
 import UploaderReadOnly from '@/views/chat/components/UploaderReadOnly.vue'
@@ -35,7 +36,6 @@ const props = defineProps({
 // Create a ref for the input element
 const searchInputRef = ref(null)
 useSlashToFocus(searchInputRef)
-const messageStore = useMessageStore()
 const promptStore = usePromptStore()
 const { handleApiError } = useErrorHandling()
 
@@ -50,33 +50,19 @@ const regenerate = useRegenerate(sessionUuid)
 const searchAndPrompts = useSearchAndPrompts()
 const chatActions = useChatActions(sessionUuid)
 
-watch(sessionUuid, async (newSession, oldSession) => {
-  if (!newSession)
-    return
-
-  if (oldSession && oldSession !== newSession) {
-    conversationFlow.stopStream()
-    regenerate.stopRegenerate()
-  }
-
-  try {
-    await messageStore.syncChatMessages(newSession)
-  }
-  catch (error) {
+const messagesQuery = useMessagesQuery(sessionUuid)
+const dataSources = computed(() => messagesQuery.data.value ?? [])
+watch(messagesQuery.error, (error) => {
+  if (error)
     handleApiError(error, 'sync-chat-messages')
-  }
-}, { immediate: true })
-
-const dataSources = computed(() => messageStore.getChatSessionDataByUuid(sessionUuid.value))
+})
 const chatSession = useSession(sessionUuid)
 
 // Check if artifacts mode is enabled for the current session
 const isArtifactEnabled = computed(() => chatSession.value?.artifactEnabled ?? false)
 
-// Session loading state - combines message loading and session switching
-const isSessionLoading = computed(() => {
-  return messageStore.getIsLoadingBySession(sessionUuid.value)
-})
+// Spinner only until the first load; later refetches keep showing the list.
+const isSessionLoading = computed(() => messagesQuery.isPending.value && !messagesQuery.isError.value)
 
 // Destructure from composables
 const { prompt, searchOptions, renderOption, handleSelectAutoComplete, handleUsePrompt } = searchAndPrompts
@@ -104,7 +90,7 @@ async function handleSubmit() {
       prompt.value = '' // Clear the input after validation passes
       const chatUuid = uuidv7()
       await conversationFlow.addUserMessage(chatUuid, message)
-      await conversationFlow.startStream(message, dataSources.value, chatUuid).finally(() => {
+      await conversationFlow.startStream(message, chatUuid).finally(() => {
         submitting.value = false
       })
     }
@@ -115,8 +101,8 @@ async function handleSubmit() {
   }
 }
 
-async function onRegenerate(index: number) {
-  await regenerate.onRegenerate(index, dataSources.value)
+async function onRegenerate(messageUuid: string) {
+  await regenerate.onRegenerate(messageUuid)
 }
 
 async function handleAdd() {

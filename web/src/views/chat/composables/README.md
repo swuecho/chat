@@ -32,8 +32,12 @@ Manages the main conversation flow and user interactions.
 **Key Functions:**
 - `startStream()` - Main conversation handler
 - `validateConversationInput()` - Input validation with user feedback
-- `addUserMessage()` - Adds user messages to chat
-- `initializeChatResponse()` - Sets up response placeholders
+- `addUserMessage()` - Appends the user message to the session's message cache
+- `stopStream()` - Aborts the stream; the cache is then reconciled with the server
+
+Messages live in the vue-query cache (`hooks/useMessages.ts`). Streaming writes
+go through `createAnswerWriter`, which addresses the answer by id and batches
+deltas to one cache write per frame.
 
 #### `useRegenerate.ts`
 Handles message regeneration functionality.
@@ -45,9 +49,8 @@ Handles message regeneration functionality.
 - Support for both user and AI message regeneration
 
 **Key Functions:**
-- `onRegenerate()` - Main regeneration handler
-- `prepareRegenerateContext()` - Context setup for regeneration
-- `handleUserMessageRegenerate()` - User message regeneration logic
+- `onRegenerate(messageUuid)` - Rewrites an answer in place, or the answer after a user message (adding one if missing)
+- `stopRegenerate()` - Aborts the regeneration stream
 
 #### `useSearchAndPrompts.ts`
 Manages search functionality and prompt templates.

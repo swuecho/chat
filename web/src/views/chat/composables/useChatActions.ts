@@ -2,7 +2,8 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import { createChatBot, createChatSnapshot } from '@/api/generated_client'
-import { useAppStore, useMessageStore } from '@/store'
+import { useAppStore } from '@/store'
+import { clearMessages } from '@/hooks/useMessages'
 import { useChatRoute } from './useChatRoute'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { t } from '@/locales'
@@ -11,7 +12,6 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
   const dialog = useDialog()
   const nui_msg = useMessage()
   const { openNewSession } = useChatRoute()
-  const messageStore = useMessageStore()
   const appStore = useAppStore()
   const { isMobile } = useBasicLayout()
 
@@ -98,7 +98,7 @@ export function useChatActions(sessionUuidRef: Ref<string>) {
       negativeText: t('common.no'),
       onPositiveClick: async () => {
         try {
-          await messageStore.clearSessionMessages(sessionUuid)
+          await clearMessages(sessionUuid)
         }
         catch {
           nui_msg.error(t('common.wrong'))

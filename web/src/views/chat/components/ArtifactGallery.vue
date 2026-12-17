@@ -4,7 +4,8 @@ import { NBadge, NButton, NCard, NInput, NModal, NPagination, NSelect, NSpin, us
 import { Icon } from '@iconify/vue'
 import ArtifactViewer from './Message/ArtifactViewerBase.vue'
 import ArtifactEditor from './Message/ArtifactEditor.vue'
-import { useMessageStore } from '@/store'
+import { queryClient } from '@/plugins/queryClient'
+import { messageKeys } from '@/api/queryKeys'
 import { useAllSessionsQuery } from '@/hooks/useSessions'
 import { deleteArtifact as deleteArtifactRequest, duplicateArtifact as duplicateArtifactRequest, listArtifacts, updateArtifact } from '@/api/generated_client'
 import { useWorkspaceRouting } from '@/hooks/useWorkspaceRouting'
@@ -28,7 +29,6 @@ const emit = defineEmits<{ close: [] }>()
 
 const message = useMessage()
 const dialog = useDialog()
-const messageStore = useMessageStore()
 const { data: allSessions } = useAllSessionsQuery()
 const { navigateToSession } = useWorkspaceRouting()
 
@@ -109,10 +109,10 @@ const toViewerArtifact = (artifact: ArtifactRecord): Chat.Artifact => ({
   language: artifact.language,
 })
 
-const getSourceMessage = (artifact: ArtifactRecord) => {
-  if (!artifact.sessionUuid || !artifact.messageUuid)
-    return undefined
-  return messageStore.getChatSessionDataByUuid(artifact.sessionUuid)?.find(entry => entry.uuid === artifact.messageUuid)
+// Artifacts are part of their message's history; refetch it if it is loaded.
+const refreshSourceMessages = (artifact: ArtifactRecord) => {
+  if (artifact.sessionUuid)
+    void queryClient.invalidateQueries({ queryKey: messageKeys.bySession(artifact.sessionUuid) })
 }
 
 const previewArtifact = (artifact: ArtifactRecord) => {
@@ -149,17 +149,8 @@ const openSourceChat = async (artifact: ArtifactRecord) => {
 
 const duplicateArtifact = async (artifact: ArtifactRecord) => {
   try {
-    const result = await duplicateArtifactRequest({ path: { uuid: artifact.uuid } })
-    const targetMessage = getSourceMessage(artifact)
-    if (targetMessage) {
-      targetMessage.artifacts = [...(targetMessage.artifacts || []), {
-        uuid: result.uuid,
-        type: artifact.type,
-        title: `${artifact.title} (Copy)`,
-        content: artifact.content,
-        language: artifact.language,
-      }]
-    }
+    await duplicateArtifactRequest({ path: { uuid: artifact.uuid } })
+    refreshSourceMessages(artifact)
     await loadArtifacts()
     message.success(t('artifact.duplicateSuccess'))
   }
@@ -177,9 +168,7 @@ const deleteArtifact = (artifact: ArtifactRecord) => {
     onPositiveClick: async () => {
       try {
         await deleteArtifactRequest({ path: { uuid: artifact.uuid } })
-        const targetMessage = getSourceMessage(artifact)
-        if (targetMessage?.artifacts)
-          targetMessage.artifacts = targetMessage.artifacts.filter(entry => entry.uuid !== artifact.uuid)
+        refreshSourceMessages(artifact)
         await loadArtifacts()
         message.success(t('artifact.deleteSuccess'))
       }
@@ -203,13 +192,7 @@ const saveEdit = async () => {
         language: editingArtifact.value.language || '',
       },
     })
-    const targetMessage = getSourceMessage(editingArtifact.value)
-    const targetArtifact = targetMessage?.artifacts?.find(entry => entry.uuid === editingArtifact.value?.uuid)
-    if (targetArtifact) {
-      targetArtifact.title = editingArtifact.value.title
-      targetArtifact.content = editingArtifact.value.content
-      targetArtifact.language = editingArtifact.value.language
-    }
+    refreshSourceMessages(editingArtifact.value)
   }
   catch {
     message.error(t('artifact.saveFailed'))

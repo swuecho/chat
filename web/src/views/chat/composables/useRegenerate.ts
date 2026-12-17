@@ -2,123 +2,61 @@ import { ref } from 'vue'
 import type { Ref } from 'vue'
 import { useStreamHandling } from './useStreamHandling'
 import { nowISO } from '@/utils/date'
-import type { AnswerStreamEvent } from '@/utils/sse'
-import { useChat } from '@/views/chat/hooks/useChat'
 import { t } from '@/locales'
+import { queryClient } from '@/plugins/queryClient'
+import { createAnswerWriter, isPendingAnswerId, messageCache, pendingAnswerId } from '@/hooks/useMessages'
+import type { MessageCache } from '@/hooks/useMessages'
+
+const regenerating: Partial<Chat.Message> = {
+  text: '',
+  inversion: false,
+  error: false,
+  loading: true,
+  suggestedQuestionsLoading: true,
+}
+
+interface RegenerateTarget {
+  // Message the answer is written into (existing answer or a new placeholder).
+  answerId: string
+  // Message uuid sent to the server as the request's chatUuid.
+  requestUuid: string
+  isRegenerate: boolean
+}
+
+// Regenerating an answer rewrites it in place. Regenerating a user message
+// rewrites the answer after it, or adds one if there is none yet.
+function prepareTarget(cache: MessageCache, messageUuid: string): RegenerateTarget | null {
+  const messages = cache.list()
+  const index = messages.findIndex(m => m.uuid === messageUuid)
+  if (index === -1)
+    return null
+  const message = messages[index]
+
+  if (!message.inversion) {
+    cache.patch(message.uuid, { ...regenerating, dateTime: nowISO() })
+    // An answer that failed before the server named it has no server copy;
+    // ask again for the user message it answers.
+    const question = messages[index - 1]
+    if (isPendingAnswerId(message.uuid) && question?.inversion)
+      return { answerId: message.uuid, requestUuid: question.uuid, isRegenerate: false }
+    return { answerId: message.uuid, requestUuid: message.uuid, isRegenerate: true }
+  }
+
+  const next = messages[index + 1]
+  if (next) {
+    cache.patch(next.uuid, { ...regenerating, dateTime: nowISO() })
+    return { answerId: next.uuid, requestUuid: next.uuid, isRegenerate: true }
+  }
+
+  const answerId = pendingAnswerId(message.uuid)
+  cache.append({ ...regenerating, uuid: answerId, dateTime: nowISO() } as Chat.Message)
+  return { answerId, requestUuid: message.uuid, isRegenerate: false }
+}
 
 export function useRegenerate(sessionUuidRef: Ref<string>) {
   const loading = ref<boolean>(false)
   const abortController = ref<AbortController | null>(null)
-  const { addChat, updateChat, updateChatPartial } = useChat()
-  const { streamRegenerateResponse, processAnswerEvent } = useStreamHandling()
-
-  function validateRegenerateInput(): boolean {
-    return !loading.value
-  }
-
-  async function prepareRegenerateContext(
-    index: number,
-    chat: any,
-    dataSources: any[],
-  ): Promise<{ updateIndex: number, isRegenerate: boolean, targetChatUuid: string }> {
-    const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
-      return { updateIndex: index, isRegenerate: true, targetChatUuid: chat.uuid }
-
-    loading.value = true
-
-    let updateIndex = index
-    let isRegenerate = true
-    let targetChatUuid = chat.uuid
-
-    if (chat.inversion) {
-      const result = await handleUserMessageRegenerate(index, dataSources)
-      updateIndex = result.updateIndex
-      isRegenerate = result.isRegenerate
-      targetChatUuid = result.targetChatUuid
-    }
-    else {
-      updateChat(sessionUuid, index, {
-        uuid: chat.uuid,
-        dateTime: nowISO(),
-        text: '',
-        inversion: false,
-        error: false,
-        loading: true,
-        suggestedQuestionsLoading: true,
-      })
-    }
-
-    return { updateIndex, isRegenerate, targetChatUuid }
-  }
-
-  async function handleUserMessageRegenerate(
-    index: number,
-    dataSources: any[],
-  ): Promise<{ updateIndex: number, isRegenerate: boolean, targetChatUuid: string }> {
-    const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
-      return { updateIndex: index, isRegenerate: false, targetChatUuid: dataSources[index]?.uuid || '' }
-
-    const chatNext = dataSources[index + 1]
-    let updateIndex = index + 1
-    let isRegenerate = false
-    let targetChatUuid = dataSources[index]?.uuid || ''
-
-    if (chatNext) {
-      updateChat(sessionUuid, updateIndex, {
-        uuid: chatNext.uuid,
-        dateTime: nowISO(),
-        text: '',
-        inversion: false,
-        error: false,
-        loading: true,
-        suggestedQuestionsLoading: true,
-      })
-      isRegenerate = true
-      targetChatUuid = chatNext.uuid
-    }
-    else {
-      updateIndex = dataSources.length
-      addChat(sessionUuid, {
-        uuid: '',
-        dateTime: nowISO(),
-        text: '',
-        loading: true,
-        inversion: false,
-        error: false,
-        suggestedQuestionsLoading: true,
-      })
-    }
-
-    return { updateIndex, isRegenerate, targetChatUuid }
-  }
-
-  function handleRegenerateError(error: any, chatUuid: string, index: number): void {
-    const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
-      return
-
-    console.error('Regenerate error:', error)
-
-    if (error.message === 'canceled') {
-      updateChatPartial(sessionUuid, index, {
-        loading: false,
-      })
-      return
-    }
-
-    const errorMessage = error?.message ?? t('common.wrong')
-
-    updateChat(sessionUuid, index, {
-      uuid: chatUuid,
-      dateTime: nowISO(),
-      text: errorMessage,
-      inversion: false,
-      error: true,
-      loading: false,
-    })
-  }
+  const { streamRegenerateResponse } = useStreamHandling()
 
   function stopRegenerate(): void {
     if (abortController.value) {
@@ -128,49 +66,54 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
     loading.value = false
   }
 
-  async function onRegenerate(index: number, dataSources: any[]): Promise<void> {
-    if (!validateRegenerateInput())
-      return
-
+  async function onRegenerate(messageUuid: string): Promise<void> {
     const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
+    if (loading.value || !sessionUuid)
       return
 
-    const chat = dataSources[index]
-    abortController.value = new AbortController()
-    const { updateIndex, isRegenerate, targetChatUuid } = await prepareRegenerateContext(index, chat, dataSources)
+    const cache = messageCache(queryClient, sessionUuid)
+    await cache.cancel()
+    const target = prepareTarget(cache, messageUuid)
+    if (!target)
+      return
+
+    const controller = new AbortController()
+    abortController.value = controller
+    loading.value = true
+    const writer = createAnswerWriter(cache, target.answerId)
+    let failed = false
 
     try {
-      await streamRegenerateResponse(
-        sessionUuid,
-        targetChatUuid,
-        updateIndex,
-        isRegenerate,
-        (event: AnswerStreamEvent, updateIdx: number) => {
-          processAnswerEvent(event, updateIdx, sessionUuid)
-        },
-        abortController.value.signal,
-      )
+      await streamRegenerateResponse(sessionUuid, target.requestUuid, target.isRegenerate, writer.handle, controller.signal)
+      writer.flush()
     }
     catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        // Stream was cancelled, no need to show error
-        return
-      }
-      handleRegenerateError(error, targetChatUuid, updateIndex)
+      writer.flush()
+      failed = true
+      console.error('Regenerate error:', error)
+      cache.patch(writer.id(), {
+        dateTime: nowISO(),
+        text: error instanceof Error ? error.message : t('common.wrong'),
+        inversion: false,
+        error: true,
+        loading: false,
+      })
     }
     finally {
-      loading.value = false
-      abortController.value = null
+      if (abortController.value === controller) {
+        loading.value = false
+        abortController.value = null
+      }
     }
+
+    // The server copy wins for answer and artifact ids, and for what an
+    // aborted stream left behind.
+    if (!failed)
+      void cache.reconcile()
   }
 
   return {
     loading,
-    validateRegenerateInput,
-    prepareRegenerateContext,
-    handleUserMessageRegenerate,
-    handleRegenerateError,
     onRegenerate,
     stopRegenerate,
   }

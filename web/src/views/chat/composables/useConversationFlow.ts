@@ -1,24 +1,23 @@
 import { ref } from 'vue'
 import type { Ref } from 'vue'
-import { v7 as uuidv7 } from 'uuid'
 import { useStreamHandling } from './useStreamHandling'
 import { useErrorHandling } from './useErrorHandling'
 import { useValidation } from './useValidation'
-import { useChat } from '@/views/chat/hooks/useChat'
 import { nowISO } from '@/utils/date'
 import type { AnswerStreamEvent } from '@/utils/sse'
-import { useMessageStore } from '@/store'
+import { queryClient } from '@/plugins/queryClient'
+import { createAnswerWriter, messageCache, pendingAnswerId } from '@/hooks/useMessages'
+import type { MessageCache } from '@/hooks/useMessages'
 import { findCachedSession, refreshSessionTitle } from '@/hooks/useSessions'
 
-interface ChatMessage {
-  uuid: string
-  dateTime: string
-  text: string
-  inversion: boolean
-  error: boolean
-  loading?: boolean
-  artifacts?: any[]
-}
+const pendingAnswer = (uuid: string): Chat.Message => ({
+  uuid,
+  dateTime: nowISO(),
+  text: '',
+  loading: true,
+  inversion: false,
+  error: false,
+})
 
 export function useConversationFlow(
   sessionUuidRef: Ref<string>,
@@ -27,11 +26,9 @@ export function useConversationFlow(
 ) {
   const loading = ref<boolean>(false)
   const abortController = ref<AbortController | null>(null)
-  const { addChat, updateChat, updateChatPartial, getChatByUuidAndIndex } = useChat()
-  const { streamChatResponse, processAnswerEvent } = useStreamHandling()
+  const { streamChatResponse } = useStreamHandling()
   const { handleApiError, showErrorNotification } = useErrorHandling()
   const { validateChatMessage } = useValidation()
-  const messageStore = useMessageStore()
 
   function validateConversationInput(message: string): boolean {
     if (loading.value) {
@@ -44,7 +41,6 @@ export function useConversationFlow(
       return false
     }
 
-    // Validate message content
     const messageValidation = validateChatMessage(message)
     if (!messageValidation.isValid) {
       showErrorNotification(messageValidation.errors[0])
@@ -59,56 +55,21 @@ export function useConversationFlow(
     if (!sessionUuid)
       return
 
-    const chatMessage: ChatMessage = {
-      uuid: chatUuid,
-      dateTime: nowISO(),
-      text: message,
-      inversion: true,
-      error: false,
-    }
-
-    addChat(sessionUuid, chatMessage)
+    const cache = messageCache(queryClient, sessionUuid)
+    await cache.cancel()
+    cache.append({ uuid: chatUuid, dateTime: nowISO(), text: message, inversion: true, error: false })
     await scrollToBottom()
   }
 
-  async function initializeChatResponse(dataSources: any[]): Promise<number> {
-    const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
-      return dataSources.length - 1
-
-    const responseIndex = dataSources.length
-    addChat(sessionUuid, {
-      uuid: '',
-      dateTime: nowISO(),
-      text: '',
-      loading: true,
-      inversion: false,
-      error: false,
-    })
-    await smoothScrollToBottomIfAtBottom()
-    return responseIndex
-  }
-
-  function handleStreamingError(error: any, responseIndex: number, dataSources: any[]): void {
+  function markFailed(cache: MessageCache, answerId: string, error: unknown): void {
     handleApiError(error, 'conversation-stream')
-
-    const sessionUuid = sessionUuidRef.value
-    if (!sessionUuid)
-      return
-    const lastMessage = getChatByUuidAndIndex(sessionUuid, responseIndex) || dataSources[responseIndex]
-
-    if (lastMessage) {
-      const errorMessage: ChatMessage = {
-        uuid: lastMessage.uuid || uuidv7(),
-        dateTime: nowISO(),
-        text: 'Failed to get response. Please try again.',
-        inversion: false,
-        error: true,
-        loading: false,
-      }
-
-      updateChat(sessionUuid, responseIndex, errorMessage)
-    }
+    cache.patch(answerId, {
+      dateTime: nowISO(),
+      text: 'Failed to get response. Please try again.',
+      inversion: false,
+      error: true,
+      loading: false,
+    })
   }
 
   function stopStream(): void {
@@ -119,11 +80,7 @@ export function useConversationFlow(
     loading.value = false
   }
 
-  async function startStream(
-    message: string,
-    dataSources: any[],
-    chatUuid: string,
-  ): Promise<void> {
+  async function startStream(message: string, chatUuid: string): Promise<void> {
     const sessionUuid = sessionUuidRef.value
     if (!sessionUuid) {
       loading.value = false
@@ -131,104 +88,84 @@ export function useConversationFlow(
       return
     }
 
+    // Captured once: writes keep landing in this session's cache entry.
+    const cache = messageCache(queryClient, sessionUuid)
+    const controller = new AbortController()
+    abortController.value = controller
     loading.value = true
     let streamCompleted = false
-    abortController.value = new AbortController()
-    const responseIndex = await initializeChatResponse(dataSources)
-    const handleAnswerEvent = async (event: AnswerStreamEvent, index: number) => {
-      processAnswerEvent(event, index, sessionUuid)
+
+    await cache.cancel()
+    let writer = createAnswerWriter(cache, pendingAnswerId(chatUuid))
+    cache.append(pendingAnswer(writer.id()))
+    await smoothScrollToBottomIfAtBottom()
+
+    const handleAnswerEvent = async (event: AnswerStreamEvent) => {
+      writer.handle(event)
       await smoothScrollToBottomIfAtBottom()
     }
 
     try {
-      await streamChatResponse(
-        sessionUuid,
-        chatUuid,
-        message,
-        responseIndex,
-        handleAnswerEvent,
-        abortController.value.signal,
-      )
-      streamCompleted = true
+      try {
+        await streamChatResponse(sessionUuid, chatUuid, message, handleAnswerEvent, controller.signal)
+      }
+      catch (error) {
+        // Reconcile once with the same request UUID. The server will either
+        // replay a durably completed answer or safely reclaim a failed request.
+        if (!(error instanceof Error) || !error.message.includes('ended before it was saved'))
+          throw error
+        writer.flush()
+        cache.patch(writer.id(), pendingAnswer(writer.id()))
+        writer = createAnswerWriter(cache, writer.id())
+        await new Promise(resolve => setTimeout(resolve, 500))
+        await streamChatResponse(sessionUuid, chatUuid, message, handleAnswerEvent, controller.signal)
+      }
+      writer.flush()
+      // streamChatResponse swallows AbortError, so check the signal too.
+      streamCompleted = !controller.signal.aborted
     }
     catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') {
-        // Stream was cancelled, no need to show error
-        return
-      }
-
-      // Reconcile once with the same request UUID. The server will either
-      // replay a durably completed answer or safely reclaim a failed request.
-      if (error instanceof Error && error.message.includes('ended before it was saved')) {
-        updateChat(sessionUuid, responseIndex, {
-          uuid: '',
-          dateTime: nowISO(),
-          text: '',
-          loading: true,
-          inversion: false,
-          error: false,
-        })
-        await new Promise(resolve => setTimeout(resolve, 500))
-
-        try {
-          await streamChatResponse(
-            sessionUuid,
-            chatUuid,
-            message,
-            responseIndex,
-            handleAnswerEvent,
-            abortController.value.signal,
-          )
-          streamCompleted = true
-          return
-        }
-        catch (reconciliationError) {
-          handleStreamingError(reconciliationError, responseIndex, dataSources)
-          return
-        }
-      }
-
-      handleStreamingError(error, responseIndex, dataSources)
+      writer.flush()
+      markFailed(cache, writer.id(), error)
     }
     finally {
-      if (streamCompleted) {
-        try {
-          // Streaming extraction is provisional. Reload the persisted message so
-          // server-generated artifact IDs and content are authoritative.
-          // Silent: don't flash the session loading spinner and remount the list.
-          await messageStore.syncChatMessages(sessionUuid, { silent: true })
-        }
-        catch (error) {
-          console.error('Failed to reconcile persisted artifacts:', error)
-        }
-      }
-      loading.value = false
-      abortController.value = null
-
-      // The server regenerates the title only after a successful answer.
-      if (streamCompleted) {
-        void refreshSessionTitle(sessionUuid).catch((error) => {
-          console.error('Failed to refresh session title:', error)
-        })
-      }
-
-      // For sessions in exploreMode, set suggested questions loading state
-      const session = findCachedSession(sessionUuid)
-      const responseMessage = getChatByUuidAndIndex(sessionUuid, responseIndex) || dataSources[responseIndex]
-      if (session?.exploreMode && responseMessage && !responseMessage.inversion) {
-        updateChatPartial(sessionUuid, responseIndex, {
-          suggestedQuestionsLoading: true,
-        })
+      if (abortController.value === controller) {
+        loading.value = false
+        abortController.value = null
       }
     }
+
+    if (controller.signal.aborted) {
+      // Keep what streamed until the server copy (partial or dropped) replaces it.
+      void cache.reconcile()
+      return
+    }
+    if (!streamCompleted)
+      return
+
+    try {
+      // Streaming extraction is provisional; the persisted message has the
+      // server's ids for the answer and its artifacts.
+      await cache.reconcile()
+    }
+    catch (error) {
+      console.error('Failed to reconcile persisted messages:', error)
+    }
+
+    // The server regenerates the title only after a successful answer.
+    void refreshSessionTitle(sessionUuid).catch((error) => {
+      console.error('Failed to refresh session title:', error)
+    })
+
+    const answer = cache.get(writer.id())
+    if (findCachedSession(sessionUuid)?.exploreMode && answer && !answer.inversion)
+      cache.patch(answer.uuid, { suggestedQuestionsLoading: true })
   }
 
   return {
     loading,
     validateConversationInput,
     addUserMessage,
-    initializeChatResponse,
-    handleStreamingError,
     startStream,
     stopStream,
   }

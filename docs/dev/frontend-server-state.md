@@ -232,6 +232,14 @@ export function messageCache(qc: QueryClient, sessionUuid: string) {
 }
 ```
 
+**As shipped in step 4b** (`web/src/hooks/useMessages.ts`), with these differences from the plan above:
+
+- The helper lives in `hooks/useMessages.ts` next to `useMessagesQuery`, like `useSessions.ts`. The delta batcher is `createAnswerWriter(cache, id, schedule)`: deltas are buffered and written once per animation frame, and any other event (id swap, suggestions) flushes first, so order is kept. The scheduler is injectable for tests.
+- There is no `chatUi.streaming` map. `Conversation` is keyed by session and aborts its streams on unmount, so `loading` stays per-component state. The placeholder answer still carries `loading: true` in the cache. It is a client-only row (`pending:<chatUuid>`) until the stream reports the server id, and every stream ends in a reconcile or an error patch, so a stale `loading` can't persist.
+- The suggestion batch cursor stays on the cached message. Messages are `staleTime: Infinity`, so only a reconcile resets it to the latest batch, which is what a fresh load shows anyway.
+- A failed answer that never got a server id stays `pending:`. Deleting it is local-only. Regenerating it asks again for the user message before it, instead of sending the placeholder id to the server.
+- Regenerate now reconciles at the end too (before 4b, it never refetched, so an aborted regenerate left a spinner until the next reload).
+
 ### 2.6 What stays in Pinia
 
 - `app`, `auth`, `user`, `prompt`: unchanged.
