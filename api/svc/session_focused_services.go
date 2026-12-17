@@ -24,6 +24,7 @@ type SessionHistoryMessage struct {
 type SessionSnapshot struct{ Session, Conversation json.RawMessage }
 type SessionHistoryQuery struct {
 	SessionUUID string
+	UserID      int32
 	Page        PageWindow
 }
 type ConversationMessagesPageQuery struct {
@@ -73,7 +74,20 @@ func (s *SessionConversationService) MessagesPage(ctx context.Context, query Con
 	return result, nil
 }
 
+// History returns a session's prompt and messages for its owner. Sessions
+// created before every new session got a system prompt are given the default
+// one here, so clients can treat the read as side-effect free: repeating it
+// never adds a second prompt.
 func (s *SessionConversationService) History(ctx context.Context, query SessionHistoryQuery) ([]SessionHistoryMessage, error) {
+	if _, err := s.q.GetChatSessionByUUIDForUser(ctx, sqlc_queries.GetChatSessionByUUIDForUserParams{Uuid: query.SessionUUID, UserID: query.UserID}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.NotFound("Chat session", err)
+		}
+		return nil, eris.Wrap(err, "failed to get chat session")
+	}
+	if err := s.ensureDefaultSystemPrompt(ctx, query.SessionUUID, query.UserID); err != nil {
+		return nil, err
+	}
 	page := PageRequest{Page: query.Page.Offset/query.Page.Limit + 1, Size: query.Page.Limit}
 	rows, err := s.q.GetChatHistoryBySessionUUID(ctx, query.SessionUUID, page.Page, page.Size)
 	if err != nil {
@@ -88,6 +102,19 @@ func (s *SessionConversationService) History(ctx context.Context, query SessionH
 		result = append(result, SessionHistoryMessage{UUID: row.Uuid, DateTime: row.DateTime, Text: row.Text, Model: row.Model, Inversion: row.Inversion, Error: row.Error, Loading: row.Loading, IsPin: row.IsPin, IsPrompt: row.IsPrompt, Artifacts: arts, SuggestedQuestions: row.SuggestedQuestions})
 	}
 	return result, nil
+}
+
+// ensureDefaultSystemPrompt checks with a plain read first, so the usual
+// history request writes nothing.
+func (s *SessionConversationService) ensureDefaultSystemPrompt(ctx context.Context, sessionUUID string, userID int32) error {
+	if exists, err := s.HasSystemPrompt(ctx, sessionUUID); err != nil || exists {
+		return err
+	}
+	err := s.q.CreateSystemPromptIfMissing(ctx, sqlc_queries.CreateSystemPromptIfMissingParams{
+		Uuid: s.newID(), ChatSessionUuid: sessionUUID, Content: defaultSystemPromptText,
+		TokenCount: estimatePromptTokens(defaultSystemPromptText), UserID: userID,
+	})
+	return eris.Wrap(err, "failed to create default system prompt")
 }
 
 func (s *SessionConversationService) EnsureSystemPrompt(ctx context.Context, sessionUUID string, userID int32, text string) error {
