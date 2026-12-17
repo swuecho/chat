@@ -240,7 +240,12 @@ export function messageCache(qc: QueryClient, sessionUuid: string) {
 
 ### 2.7 Backend prerequisite: make history a pure read
 
-`syncChatMessages` creates a missing system prompt (`message/index.ts:90-132`). Before messages move to a `queryFn`, move this onto the server. Either have `getChatHistory` lazily insert the default prompt inside the existing session ownership check, or have the frontend run it once as an explicit mutation when the fetched history lacks a prompt. The first option is cleaner: new sessions already get one through `createWorkspaceSession`'s `defaultSystemPrompt`, so this only affects legacy rows.
+`syncChatMessages` used to create a missing system prompt on the client. Step 4a moved this onto the server: `getChatHistory` (`SessionConversationService.History`) now loads the session scoped to the caller, inserts the default prompt if the session has none, then reads. The common path is a plain read; the insert uses `ON CONFLICT DO NOTHING` against the one-active-system-prompt index, so concurrent reads (refetches, retries, two tabs) still leave exactly one prompt. New sessions already get a prompt through `createWorkspaceSession`'s `defaultSystemPrompt`, so this only affects legacy rows.
+
+Two consequences:
+
+- The endpoint had no ownership check before; any signed-in user could read any session's history by UUID. It now returns "chat session not found" for another user's (or an inactive) session.
+- The lazily created prompt uses the server's English default text, not the client's localized `chat.defaultSystemPrompt`. This only reaches legacy sessions that never had a prompt.
 
 ## 3. Migration order
 

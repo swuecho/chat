@@ -1,9 +1,6 @@
 import { defineStore } from 'pinia'
-import { v7 as uuidv7 } from 'uuid'
 import { deleteChatData } from '@/api/content'
-import { createChatPrompt, deleteChatHistory, generateMessageSuggestions, getChatHistory } from '@/api/generated_client'
-import { getDefaultSystemPrompt } from '@/constants/chat'
-import { nowISO } from '@/utils/date'
+import { deleteChatHistory, generateMessageSuggestions, getChatHistory } from '@/api/generated_client'
 
 export interface MessageState {
   chat: Record<string, Chat.Message[]> // sessionUuid -> messages
@@ -69,50 +66,6 @@ export const useMessageStore = defineStore('message-store', {
           }
           return message
         })
-
-        const hasSystemPrompt = processedMessageData.some((message: Chat.Message) => message.isPrompt)
-        if (!hasSystemPrompt) {
-          try {
-            const defaultPrompt = getDefaultSystemPrompt()
-            const prompt = await createChatPrompt({
-              body: {
-                uuid: uuidv7(),
-                chatSessionUuid: sessionUuid,
-                role: 'system',
-                content: defaultPrompt,
-                tokenCount: Math.max(1, Math.ceil(defaultPrompt.length / 4)),
-                score: 0,
-              },
-            })
-
-            const promptMessage: Chat.Message = {
-              uuid: prompt.uuid,
-              dateTime: prompt.updatedAt || nowISO(),
-              text: prompt.content || defaultPrompt,
-              inversion: true,
-              error: false,
-              loading: false,
-              isPrompt: true,
-            }
-
-            const existingPromptIndex = processedMessageData.findIndex(
-              (message: Chat.Message) => message.uuid === promptMessage.uuid || message.isPrompt,
-            )
-            if (existingPromptIndex === -1) {
-              processedMessageData.unshift(promptMessage)
-            }
-            else {
-              processedMessageData[existingPromptIndex] = {
-                ...processedMessageData[existingPromptIndex],
-                ...promptMessage,
-                isPrompt: true,
-              }
-            }
-          }
-          catch (error) {
-            console.error(`Failed to create default system prompt for session ${sessionUuid}:`, error)
-          }
-        }
 
         this.chat[sessionUuid] = processedMessageData
 

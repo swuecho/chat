@@ -207,9 +207,13 @@ func (h *ChatMessageHandler) GetChatHistoryBySessionUUID(r *http.Request, _ apic
 	if err != nil {
 		return nil, err
 	}
-	simpleMsgs, err := h.conversationSvc.History(r.Context(), svc.SessionHistoryQuery{SessionUUID: uuidStr, Page: svc.PageWindow{Limit: page.Limit, Offset: page.Offset}})
+	userID, err := authenticatedUserID(r)
 	if err != nil {
-		return nil, dto.WrapError(dto.MapDatabaseError(err), "Failed to get chat history")
+		return nil, err
+	}
+	simpleMsgs, err := h.conversationSvc.History(r.Context(), svc.SessionHistoryQuery{SessionUUID: uuidStr, UserID: userID, Page: svc.PageWindow{Limit: page.Limit, Offset: page.Offset}})
+	if err != nil {
+		return nil, dto.WrapError(dto.ToAPIError(err), "Failed to get chat history")
 	}
 	response := make([]historyMessageHTTPResponse, 0, len(simpleMsgs))
 	for _, message := range simpleMsgs {

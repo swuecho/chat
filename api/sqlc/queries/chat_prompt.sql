@@ -54,3 +54,11 @@ WHERE uuid = $1 and user_id = $2;
 -- name: GetChatPromptByUUID :one
 SELECT * FROM chat_prompt
 WHERE uuid = $1;
+
+-- name: CreateSystemPromptIfMissing :exec
+-- Inserts the session's system prompt unless an active one already exists.
+-- Concurrent callers race on chat_prompt_unique_active_system_per_session_idx;
+-- the loser inserts nothing.
+INSERT INTO chat_prompt (uuid, chat_session_uuid, role, content, token_count, user_id, created_by, updated_by)
+VALUES ($1, $2, 'system', $3, $4, $5, $5, $5)
+ON CONFLICT (chat_session_uuid) WHERE role = 'system' AND is_deleted = false DO NOTHING;

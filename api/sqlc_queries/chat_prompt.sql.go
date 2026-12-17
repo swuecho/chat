@@ -56,6 +56,34 @@ func (q *Queries) CreateChatPrompt(ctx context.Context, arg CreateChatPromptPara
 	return i, err
 }
 
+const createSystemPromptIfMissing = `-- name: CreateSystemPromptIfMissing :exec
+INSERT INTO chat_prompt (uuid, chat_session_uuid, role, content, token_count, user_id, created_by, updated_by)
+VALUES ($1, $2, 'system', $3, $4, $5, $5, $5)
+ON CONFLICT (chat_session_uuid) WHERE role = 'system' AND is_deleted = false DO NOTHING
+`
+
+type CreateSystemPromptIfMissingParams struct {
+	Uuid            string `json:"uuid"`
+	ChatSessionUuid string `json:"chatSessionUuid"`
+	Content         string `json:"content"`
+	TokenCount      int32  `json:"tokenCount"`
+	UserID          int32  `json:"userId"`
+}
+
+// Inserts the session's system prompt unless an active one already exists.
+// Concurrent callers race on chat_prompt_unique_active_system_per_session_idx;
+// the loser inserts nothing.
+func (q *Queries) CreateSystemPromptIfMissing(ctx context.Context, arg CreateSystemPromptIfMissingParams) error {
+	_, err := q.db.ExecContext(ctx, createSystemPromptIfMissing,
+		arg.Uuid,
+		arg.ChatSessionUuid,
+		arg.Content,
+		arg.TokenCount,
+		arg.UserID,
+	)
+	return err
+}
+
 const deleteChatPrompt = `-- name: DeleteChatPrompt :execrows
 UPDATE chat_prompt 
 SET is_deleted = true, updated_at = now()
