@@ -15,6 +15,7 @@ import SessionConfig from '@/views/chat/components/Session/SessionConfig.vue'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
 import { useMessageStore, usePromptStore, useSessionStore } from '@/store'
+import { useSession } from '@/hooks/useSessions'
 import { t } from '@/locales'
 import UploadModal from '@/views/chat/components/UploadModal.vue'
 import UploaderReadOnly from '@/views/chat/components/UploaderReadOnly.vue'
@@ -68,7 +69,7 @@ watch(sessionUuid, async (newSession, oldSession) => {
 }, { immediate: true })
 
 const dataSources = computed(() => messageStore.getChatSessionDataByUuid(sessionUuid.value))
-const chatSession = computed(() => sessionStore.getChatSessionByUuid(sessionUuid.value))
+const chatSession = useSession(sessionUuid)
 
 // Check if artifacts mode is enabled for the current session
 const isArtifactEnabled = computed(() => chatSession.value?.artifactEnabled ?? false)

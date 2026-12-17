@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, h, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NDropdown, useMessage } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
@@ -7,6 +7,7 @@ import WorkspaceModal from './WorkspaceModal.vue'
 import WorkspaceManagementModal from './WorkspaceManagementModal.vue'
 import { SvgIcon } from '@/components/common'
 import { useWorkspaceStore } from '@/store/modules/workspace'
+import { useWorkspaces } from '@/hooks/useWorkspaces'
 import { t } from '@/locales'
 
 const router = useRouter()
@@ -18,61 +19,7 @@ const showCreateModal = ref(false)
 const showEditModal = ref(false)
 const showManagementModal = ref(false)
 const editingWorkspace = ref<Chat.Workspace | null>(null)
-const hasTriedAutoLoad = ref(false)
-
-const activeWorkspace = computed(() => workspaceStore.activeWorkspace)
-const workspaces = computed(() => workspaceStore.workspaces)
-
-// Watch for when we have an active workspace but few total workspaces - trigger auto-load
-watch([activeWorkspace, workspaces], async ([active, spaces]) => {
-  if (active && spaces.length === 1 && !hasTriedAutoLoad.value) {
-    hasTriedAutoLoad.value = true
-    await nextTick()
-    try {
-      await workspaceStore.loadAllWorkspaces()
-    }
-    catch (error) {
-      console.error('Failed to auto-load workspaces:', error)
-    }
-  }
-}, { immediate: true })
-
-// Load all workspaces on component mount
-onMounted(async () => {
-  // Wait a bit for the store to be fully initialized
-  await new Promise(resolve => setTimeout(resolve, 100))
-
-  try {
-    await workspaceStore.loadAllWorkspaces()
-  }
-  catch (error) {
-    console.error('Failed to load workspaces on mount:', error)
-  }
-})
-
-// Load all workspaces when dropdown is opened
-async function handleDropdownVisibilityChange(visible: boolean) {
-  if (visible && workspaces.value.length <= 1) {
-    try {
-      await workspaceStore.loadAllWorkspaces()
-    }
-    catch (error) {
-      console.error('Failed to load workspaces on dropdown open:', error)
-    }
-  }
-}
-
-// Additional trigger for when dropdown is about to show
-async function handleBeforeShow() {
-  if (workspaces.value.length <= 1) {
-    try {
-      await workspaceStore.loadAllWorkspaces()
-    }
-    catch (error) {
-      console.error('Failed to load workspaces before show:', error)
-    }
-  }
-}
+const { workspaces, activeWorkspace } = useWorkspaces()
 
 // Icon mapping - convert icon value to full icon string
 const getWorkspaceIconString = (iconValue: string) => {
@@ -155,8 +102,7 @@ function handleWorkspaceUpdated(workspace: Chat.Workspace) {
   <div class="workspace-selector">
     <NDropdown
       :options="dropdownOptions" trigger="click" placement="bottom-start" class="workspace-dropdown"
-      width="trigger" @select="handleDropdownSelect" @update:visible="handleDropdownVisibilityChange"
-      @before-show="handleBeforeShow"
+      width="trigger" @select="handleDropdownSelect"
     >
       <div class="workspace-button">
         <div class="workspace-icon" :style="{ color: activeWorkspace?.color || '#6366f1' }">

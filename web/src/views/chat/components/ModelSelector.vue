@@ -2,7 +2,7 @@
 import { computed, h, ref, watch } from 'vue'
 import { NForm, NSelect, useMessage } from 'naive-ui'
 import { formatLastUsed } from '@/utils/date'
-import { useSessionStore } from '@/store'
+import { updateSessionSettings, useSession } from '@/hooks/useSessions'
 import { useChatModels } from '@/hooks/useChatModels'
 import { groupEnabledModelsByProvider } from './modelSelectorUtils'
 
@@ -10,11 +10,10 @@ const props = defineProps<{
   uuid: string
   model: string | undefined
 }>()
-const sessionStore = useSessionStore()
 const message = useMessage()
 const { useChatModelsQuery } = useChatModels()
 
-const chatSession = computed(() => sessionStore.getChatSessionByUuid(props.uuid))
+const chatSession = useSession(() => props.uuid)
 const { data, isLoading, isError } = useChatModelsQuery()
 
 const optionFromModel = (model: Chat.ChatModel) => ({
@@ -86,7 +85,7 @@ const handleUserUpdate = async (newModel: string | undefined) => {
   isUpdating.value = true
 
   try {
-    await sessionStore.updateSession(props.uuid, { model: newModel })
+    await updateSessionSettings(props.uuid, { model: newModel })
     const selected = data?.value?.find((model: Chat.ChatModel) => model.name === newModel)
     const displayName = selected?.label || newModel
     message.success(`Model updated to ${displayName}`)

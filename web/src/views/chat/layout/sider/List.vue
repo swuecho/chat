@@ -1,10 +1,11 @@
 <script setup lang='ts'>
-import { computed, onMounted } from 'vue'
+import { computed, ref } from 'vue'
 import { NInput, NPopconfirm, NScrollbar, NTooltip, useMessage } from 'naive-ui'
 import { debounce } from 'lodash'
 import { SvgIcon } from '@/components/common'
-import { useAppStore, useAuthStore, useSessionStore, useWorkspaceStore } from '@/store'
+import { useAppStore, useSessionStore, useWorkspaceStore } from '@/store'
 import { useBasicLayout } from '@/hooks/useBasicLayout'
+import { findCachedSession, renameSession, useWorkspaceSessionsQuery } from '@/hooks/useSessions'
 import ModelAvatar from '@/views/components/Avatar/ModelAvatar.vue'
 import { t } from '@/locales'
 
@@ -14,32 +15,13 @@ const nui_msg = useMessage()
 const appStore = useAppStore()
 const sessionStore = useSessionStore()
 const workspaceStore = useWorkspaceStore()
-const authStore = useAuthStore()
 
-const dataSources = computed(() => {
-  // If no active workspace, show sessions from all workspaces
-  if (!workspaceStore.activeWorkspace)
-    return sessionStore.getAllSessions()
+const { data: sessions, isError } = useWorkspaceSessionsQuery(() => workspaceStore.activeWorkspaceUuid)
+const dataSources = computed(() => sessions.value ?? [])
 
-  // Filter sessions by active workspace - show only sessions belonging to this workspace
-  const workspaceSessions = sessionStore.getSessionsByWorkspace(workspaceStore.activeWorkspace.uuid)
-  return workspaceSessions
-})
-const isLogined = computed(() => Boolean(authStore.token))
-
-onMounted(async () => {
-  if (isLogined.value)
-    await handleSyncChat()
-})
-async function handleSyncChat() {
-  try {
-    await sessionStore.syncAllWorkspaceSessions()
-  }
-  catch (error: any) {
-    if (error.response?.status === 500)
-      nui_msg.error(t('error.syncChatSession'))
-  }
-}
+// Renaming is view state: the title is saved only when the user confirms it.
+const editingUuid = ref<string | null>(null)
+const draftTitle = ref('')
 
 async function handleSelect(uuid: string) {
   if (isActive(uuid))
@@ -50,7 +32,7 @@ async function handleSelect(uuid: string) {
     return
 
   try {
-    const session = sessionStore.getChatSessionByUuid(uuid)
+    const session = findCachedSession(uuid)
     if (session && session.workspaceUuid)
       await sessionStore.setActiveSession(session.workspaceUuid, uuid)
 
@@ -71,26 +53,41 @@ const debouncedHandleSelect = debounce((uuid: string) => {
   trailing: false, // Don't execute again after delay
 })
 
-function handleEdit({ uuid }: Chat.Session, isEdit: boolean, event?: MouseEvent) {
+function handleEdit({ uuid, title }: Chat.Session, event?: MouseEvent) {
   event?.stopPropagation()
-  sessionStore.updateSession(uuid, { isEdit })
-}
-function handleSave({ uuid, title }: Chat.Session, isEdit: boolean, event?: MouseEvent) {
-  event?.stopPropagation()
-  sessionStore.updateSession(uuid, { isEdit, title })
+  editingUuid.value = uuid
+  draftTitle.value = title
 }
 
-function handleDelete(index: number, event?: MouseEvent | TouchEvent) {
+async function handleSave(event?: Event) {
   event?.stopPropagation()
-  const session = dataSources.value[index]
-  if (session)
-    sessionStore.deleteSession(session.uuid)
+  const uuid = editingUuid.value
+  const title = draftTitle.value.trim()
+  editingUuid.value = null
+  if (!uuid || !title || title === findCachedSession(uuid)?.title)
+    return
+  try {
+    await renameSession(uuid, title)
+  }
+  catch (error) {
+    console.error('Failed to rename session:', error)
+    nui_msg.error(t('error.syncChatSession'))
+  }
 }
 
-function handleEnter({ uuid, title }: Chat.Session, isEdit: boolean, event: KeyboardEvent) {
+async function handleDelete(uuid: string, event?: MouseEvent | TouchEvent) {
   event?.stopPropagation()
+  try {
+    await sessionStore.deleteSession(uuid)
+  }
+  catch (error) {
+    console.error('Failed to delete session:', error)
+  }
+}
+
+function handleEnter(event: KeyboardEvent) {
   if (event.key === 'Enter')
-    sessionStore.updateSession(uuid, { isEdit, title })
+    void handleSave(event)
 }
 
 function isActive(uuid: string) {
@@ -101,14 +98,19 @@ function isActive(uuid: string) {
 <template>
   <NScrollbar class="px-2">
     <div class="flex flex-col gap-2 text-sm">
-      <template v-if="!dataSources.length">
+      <template v-if="isError">
+        <div class="mt-4 text-center text-neutral-300">
+          {{ $t('error.syncChatSession') }}
+        </div>
+      </template>
+      <template v-else-if="!dataSources.length">
         <div class="flex flex-col items-center mt-4 text-center text-neutral-300">
           <SvgIcon icon="ri:inbox-line" class="mb-2 text-3xl" />
           <span>{{ $t('common.noData') }}</span>
         </div>
       </template>
       <template v-else>
-        <div v-for="(item, index) of dataSources" :key="index">
+        <div v-for="item of dataSources" :key="item.uuid">
           <a
             class="relative flex items-center gap-2 px-3 py-2 break-all border rounded-sm cursor-pointer hover:bg-neutral-100 group dark:border-neutral-800 dark:hover:bg-[#24272e]"
             :class="isActive(item.uuid) && ['border-[#4b9e5f]', 'bg-neutral-100', 'text-[#4b9e5f]', 'dark:bg-[#24272e]', 'dark:border-[#4b9e5f]', 'pr-14']"
@@ -119,8 +121,8 @@ function isActive(uuid: string) {
             </span>
             <div class="relative flex-1 overflow-hidden break-all text-ellipsis whitespace-nowrap">
               <NInput
-                v-if="item.isEdit" v-model:value="item.title" data-testid="edit_session_topic_input" size="tiny"
-                @keypress="handleEnter(item, false, $event)"
+                v-if="editingUuid === item.uuid" v-model:value="draftTitle" data-testid="edit_session_topic_input" size="tiny"
+                @keypress="handleEnter"
               />
               <NTooltip v-else placement="top" :style="{ maxWidth: '400px' }">
                 <template #trigger>
@@ -130,19 +132,19 @@ function isActive(uuid: string) {
               </NTooltip>
             </div>
             <div v-if="isActive(item.uuid)" class="absolute z-10 flex visible right-1">
-              <template v-if="item.isEdit">
-                <button class="p-1" data-testid="save_session_topic" @click="handleSave(item, false, $event)">
+              <template v-if="editingUuid === item.uuid">
+                <button class="p-1" data-testid="save_session_topic" @click="handleSave($event)">
                   <SvgIcon icon="ri:save-line" />
                 </button>
               </template>
               <template v-else>
                 <button class="p-1" data-testid="edit_session_topic">
-                  <SvgIcon icon="ri:edit-line" @click="handleEdit(item, true, $event)" />
+                  <SvgIcon icon="ri:edit-line" @click="handleEdit(item, $event)" />
                 </button>
                 <div v-if="dataSources.length > 1">
                   <NPopconfirm
                     placement="bottom" data-testid="confirm_delete_session"
-                    @positive-click="handleDelete(index, $event)"
+                    @positive-click="handleDelete(item.uuid, $event)"
                   >
                     <template #trigger>
                       <button class="p-1">

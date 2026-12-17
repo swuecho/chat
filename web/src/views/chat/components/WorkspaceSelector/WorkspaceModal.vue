@@ -13,7 +13,7 @@ import {
   useMessage,
 } from 'naive-ui'
 import { SvgIcon } from '@/components/common'
-import { useWorkspaceStore } from '@/store/modules/workspace'
+import { useCreateWorkspaceMutation, useUpdateWorkspaceMutation } from '@/hooks/useWorkspaces'
 import { t } from '@/locales'
 import type { UpdateWorkspaceRequest } from '@/api/generated_client'
 
@@ -35,7 +35,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 
-const workspaceStore = useWorkspaceStore()
+const createWorkspace = useCreateWorkspaceMutation()
+const updateWorkspace = useUpdateWorkspaceMutation()
 const message = useMessage()
 
 const loading = ref(false)
@@ -229,7 +230,12 @@ async function handleSubmit() {
 
   try {
     if (props.mode === 'create') {
-      const workspace = await workspaceStore.createWorkspace(formData.value.name.trim(), formData.value.description.trim(), normalizedColor, formData.value.icon)
+      const workspace = await createWorkspace.mutateAsync({
+        name: formData.value.name.trim(),
+        description: formData.value.description.trim(),
+        color: normalizedColor,
+        icon: formData.value.icon,
+      })
       emit('workspace-created', workspace)
     }
     else if (props.mode === 'edit' && props.workspace) {
@@ -240,7 +246,7 @@ async function handleSubmit() {
         icon: formData.value.icon,
       }
 
-      const workspace = await workspaceStore.updateWorkspace(props.workspace.uuid, updateData)
+      const workspace = await updateWorkspace.mutateAsync({ uuid: props.workspace.uuid, updates: updateData })
       emit('workspace-updated', workspace)
     }
 

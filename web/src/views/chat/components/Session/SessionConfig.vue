@@ -23,7 +23,7 @@ import {
 } from '@vicons/material'
 import { debounce, isEqual } from 'lodash-es'
 import { useQuery } from '@tanstack/vue-query'
-import { useSessionStore } from '@/store'
+import { updateSessionSettings, useSession } from '@/hooks/useSessions'
 import { formatLastUsed } from '@/utils/date'
 import { getChatInstructions } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
@@ -43,9 +43,7 @@ const { data: instructionData, isLoading: isInstructionLoading } = useQuery({
 
 const chatModelOptionsByProvider = computed(() => groupEnabledModelsByProvider(data.value ?? []))
 
-const sessionStore = useSessionStore()
-
-const session = computed(() => sessionStore.getChatSessionByUuid(props.uuid))
+const session = useSession(() => props.uuid)
 
 interface ModelType {
   chatModel: string
@@ -100,8 +98,11 @@ const debouneUpdate = debounce(async (model: ModelType) => {
   // Prevent update if we're currently updating from session
   if (isUpdatingFromSession)
     return
+  // Nothing changed (for example the session itself just loaded).
+  if (isEqual(model, configFromSession(session.value)))
+    return
 
-  sessionStore.updateSession(props.uuid, {
+  updateSessionSettings(props.uuid, {
     maxLength: model.contextCount,
     temperature: model.temperature,
     topP: model.topP,
@@ -110,7 +111,7 @@ const debouneUpdate = debounce(async (model: ModelType) => {
     summarizeMode: model.summarizeMode,
     artifactEnabled: model.artifactEnabled,
     exploreMode: model.exploreMode,
-  })
+  }).catch(error => console.error('Failed to save session settings:', error))
 }, 200)
 
 // Watch modelRef changes from user interaction

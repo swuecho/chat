@@ -4,6 +4,7 @@ import type { AutoCompleteOption } from 'naive-ui'
 import type { OnSelect } from 'naive-ui/es/auto-complete/src/interface'
 import { useDebounce } from './usePerformanceOptimizations'
 import { usePromptStore, useSessionStore } from '@/store'
+import { useAllSessionsQuery } from '@/hooks/useSessions'
 
 interface PromptItem {
   key: string
@@ -20,6 +21,8 @@ type SearchOption = AutoCompleteOption & { label: string, value: string }
 export function useSearchAndPrompts() {
   const prompt = ref<string>('')
   const sessionStore = useSessionStore()
+  // Session search only runs after '/', so fetch the cross-workspace list then.
+  const { data: allSessionsData } = useAllSessionsQuery(() => prompt.value.startsWith('/'))
   const promptStore = usePromptStore()
 
   // Get reactive store refs without explicit typing to avoid type issues
@@ -54,10 +57,7 @@ export function useSearchAndPrompts() {
       return lowerCaseTitle.includes(lowerCasePrompt)
     }
 
-    // Get all sessions from workspace history
-    const allSessions: ChatItem[] = []
-    for (const sessions of Object.values(sessionStore.workspaceHistory))
-      allSessions.push(...sessions)
+    const allSessions: ChatItem[] = allSessionsData.value ?? []
 
     const sessionOptions: SearchOption[] = allSessions
       .filter(filterItemsByTitle)
@@ -82,13 +82,8 @@ export function useSearchAndPrompts() {
     if (promptItem)
       return [promptItem.key]
 
-    // Check if it's a chat session across all workspace histories
-    let chatItem = null
-    for (const sessions of Object.values(sessionStore.workspaceHistory)) {
-      chatItem = sessions.find((chat: ChatItem) => `UUID|$|${chat.uuid}` === option.label)
-      if (chatItem)
-        break
-    }
+    // Check if it's a chat session in any workspace
+    const chatItem = allSessionsData.value?.find((chat: ChatItem) => `UUID|$|${chat.uuid}` === option.label)
     if (chatItem)
       return [chatItem.title]
 
@@ -98,7 +93,7 @@ export function useSearchAndPrompts() {
   const handleSelectAutoComplete: OnSelect = function (v: string | number) {
     if (typeof v === 'string' && v.startsWith('UUID|$|')) {
       const sessionUuid = v.split('|$|')[1]
-      const session = sessionStore.getChatSessionByUuid(sessionUuid)
+      const session = allSessionsData.value?.find(s => s.uuid === sessionUuid)
       if (session && session.workspaceUuid) {
         // Switch to the workspace and session
         sessionStore.setActiveSession(session.workspaceUuid, sessionUuid)

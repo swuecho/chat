@@ -6,7 +6,6 @@ describe('toUpdateChatSessionPayload', () => {
     const payload = toUpdateChatSessionPayload({
       uuid: '01990a45-8a36-7e51-bf7c-a8df8d6b8e91',
       title: 'Updated topic',
-      isEdit: true,
       maxLength: 20,
       temperature: 0,
       model: 'test-model',
@@ -40,7 +39,6 @@ describe('toUpdateChatSessionPayload', () => {
     const payload = toUpdateChatSessionPayload({
       uuid: '01990a45-8a36-7e51-bf7c-a8df8d6b8e91',
       title: 'Topic',
-      isEdit: false,
       temperature: 0,
       model: 'test-model',
       topP: 0,

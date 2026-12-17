@@ -1,7 +1,7 @@
 import type { UpdateChatSessionRequest } from '@/api/generated_client'
 
 // Keep the UI model out of the transport contract. Strict backend decoding
-// intentionally rejects view-only fields such as title and isEdit.
+// intentionally rejects fields it does not accept, such as title and isEdit.
 export function toUpdateChatSessionPayload(session: Chat.Session): UpdateChatSessionRequest {
   if (!session.model)
     throw new Error('Cannot update a session without a model')

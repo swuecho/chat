@@ -3,6 +3,7 @@ import { computed, nextTick } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { HoverButton, SvgIcon } from '@/components/common'
 import { useAppStore, useSessionStore } from '@/store'
+import { useSession } from '@/hooks/useSessions'
 
 interface Emit {
   (ev: 'snapshot'): void
@@ -16,7 +17,7 @@ const appStore = useAppStore()
 const sessionStore = useSessionStore()
 
 const collapsed = computed(() => appStore.siderCollapsed)
-const currentChatSession = computed(() => sessionStore.activeSession)
+const currentChatSession = useSession(() => sessionStore.activeSessionUuid)
 
 function handleUpdateCollapsed() {
   appStore.setSiderCollapsed(!collapsed.value)
