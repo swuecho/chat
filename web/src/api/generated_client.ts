@@ -8,6 +8,11 @@ async function accessToken(): Promise<string | undefined> {
     await authStore.waitForInitialization()
 
   if (!authStore.isValid) {
+    // Without the expiry hint there is no session to refresh (never logged in,
+    // logged out, or a refresh already failed). Send the request without a
+    // token instead of firing one failing refresh per request.
+    if (!authStore.expiresIn)
+      return undefined
     await authStore.refreshToken()
   }
   else if (authStore.needsRefresh && !authStore.isRefreshing) {
@@ -36,6 +41,8 @@ async function authenticatedFetch(input: RequestInfo | URL, init?: RequestInit):
     return response
 
   const authStore = useAuthStore()
+  if (!authStore.expiresIn)
+    return response
   await authStore.refreshToken()
   const token = authStore.getToken
   if (!token)
