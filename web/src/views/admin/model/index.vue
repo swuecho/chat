@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, toRaw, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { NButton, NEmpty, NModal, NSkeleton } from 'naive-ui'
 import AddModelForm from './AddModelForm.vue'
 import { useChatModels } from '@/hooks/useChatModels'
@@ -17,6 +17,11 @@ const data = ref<Chat.ChatModel[]>(toRaw(modelQuery.data.value) ?? [])
 watch(modelQuery.data, () => {
   data.value = toRaw(modelQuery.data.value) ?? []
 })
+
+// Enabled models first; Array.prototype.sort is stable, so server order is kept within each group.
+const sortedModels = computed(() =>
+  [...data.value].sort((a, b) => Number(b.isEnable) - Number(a.isEnable)),
+)
 
 async function newRowEventHandle() {
   dialogVisible.value = false
@@ -38,7 +43,7 @@ async function newRowEventHandle() {
   <NEmpty v-else-if="!data?.length" :description="t('admin.noModels')" class="py-12" />
   <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
     <ModelCard
-      v-for="model in data"
+      v-for="model in sortedModels"
       :key="model.id"
       :model="model"
     />
