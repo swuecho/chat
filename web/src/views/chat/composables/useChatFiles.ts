@@ -1,6 +1,7 @@
 import type { UploadFileInfo } from 'naive-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { deleteChatFile, downloadChatFile, listChatFiles, uploadChatFile } from '@/api/generated_client'
+import { fileKeys } from '@/api/queryKeys'
 
 function fileID(file: UploadFileInfo): number {
   return Number(file.url?.split('/').pop())
@@ -8,7 +9,7 @@ function fileID(file: UploadFileInfo): number {
 
 export function useChatFiles(sessionUuid: string) {
   const queryClient = useQueryClient()
-  const queryKey = ['fileList', sessionUuid] as const
+  const queryKey = fileKeys.bySession(sessionUuid)
 
   const { data: fileListData } = useQuery({
     queryKey,

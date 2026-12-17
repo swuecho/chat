@@ -310,6 +310,7 @@ Each step is one PR that ships alone and leaves the app working. Stores shrink s
 
 - Move `'fileList'`, `'chatSnapshot'`, `'conversationComments'`, `'bots'`, `'botAnswerHistory'`, `'chat_instructions'` and `'sessionMessages'` keys into `queryKeys.ts`. Make sure snapshot and bot creation (`useChatActions.ts`) invalidate `['bots']` and the snapshot list.
 - Verify: type-check, `00_chat_gpt_web.spec.ts`, manual snapshot/bot pages.
+- As shipped: `snapshotKeys` (detail, comments, bots, botAnswers), `fileKeys`, `chatInstructionsKey` and `adminKeys` in `queryKeys.ts`. Creating or deleting a bot invalidates `snapshotKeys.bots()`; deleting a snapshot or bot drops its detail entry. The snapshot and bot list pages fetch on mount and aren't cached, so there is no snapshot list key to invalidate. `api/__tests__/queryKeys.test.ts` fails if a `queryKey` is written as an inline array anywhere else.
 
 Steps 1→2→3→4b are ordered. 4a is independent, and 5 can happen any time after 0.
 

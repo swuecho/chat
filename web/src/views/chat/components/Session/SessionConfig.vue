@@ -28,6 +28,7 @@ import { formatLastUsed } from '@/utils/date'
 import { getChatInstructions } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
 import { groupEnabledModelsByProvider } from '../modelSelectorUtils'
+import { chatInstructionsKey } from '@/api/queryKeys'
 
 const props = defineProps<{
   uuid: string
@@ -36,7 +37,7 @@ const props = defineProps<{
 const { data, isLoading } = useChatModels().useChatModelsQuery()
 
 const { data: instructionData, isLoading: isInstructionLoading } = useQuery({
-  queryKey: ['chat_instructions'],
+  queryKey: chatInstructionsKey,
   queryFn: () => getChatInstructions(),
   staleTime: 10 * 60 * 1000,
 })

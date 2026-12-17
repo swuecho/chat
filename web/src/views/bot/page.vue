@@ -29,6 +29,7 @@ import { useAuthStore } from '@/store'
 import { generateAPIHelper } from '@/service/snapshot'
 import { createLongLivedToken, getChatSnapshot, updateChatBotSettings } from '@/api/generated_client'
 import { useChatModels } from '@/hooks/useChatModels'
+import { snapshotKeys } from '@/api/queryKeys'
 
 const authStore = useAuthStore()
 
@@ -42,7 +43,7 @@ useCopyCode()
 const { uuid } = route.params as { uuid: string }
 
 const { data: snapshot_data, isLoading } = useQuery({
-  queryKey: ['chatSnapshot', uuid],
+  queryKey: snapshotKeys.detail(uuid),
   queryFn: () => getChatSnapshot({ path: { uuid } }),
 })
 

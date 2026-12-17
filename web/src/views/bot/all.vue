@@ -11,6 +11,8 @@ import type { SnapshotListHttpResponse } from '@/api/generated_client'
 import { t } from '@/locales'
 import { useAuthStore } from '@/store'
 import Permission from '@/views/components/Permission.vue'
+import { queryClient } from '@/plugins/queryClient'
+import { snapshotKeys } from '@/api/queryKeys'
 
 const authStore = useAuthStore()
 const router = useRouter()
@@ -68,6 +70,8 @@ function handleDelete(post: Snapshot.PostLink) {
     onPositiveClick: async () => {
       try {
         await deleteChatSnapshot({ path: { uuid: post.uuid } })
+        queryClient.removeQueries({ queryKey: snapshotKeys.detail(post.uuid) })
+        void queryClient.invalidateQueries({ queryKey: snapshotKeys.bots() })
         await refreshSnapshot()
         message.success(t('chat_snapshot.deleteSuccess'))
       }

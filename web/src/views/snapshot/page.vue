@@ -9,6 +9,7 @@ import { useCopyCode } from '@/hooks/useCopyCode'
 import { useSnapshotActions } from '@/hooks/useSnapshotActions'
 import { getChatSnapshot, listSessionComments } from '@/api/generated_client'
 import { HoverButton, SvgIcon } from '@/components/common'
+import { snapshotKeys } from '@/api/queryKeys'
 
 const route = useRoute()
 
@@ -18,7 +19,7 @@ useCopyCode()
 const { uuid } = route.params as { uuid: string }
 
 const { data: snapshot_data, isLoading } = useQuery({
-  queryKey: ['chatSnapshot', uuid],
+  queryKey: snapshotKeys.detail(uuid),
   queryFn: () => getChatSnapshot({ path: { uuid } }),
 })
 
@@ -26,7 +27,7 @@ const { data: snapshot_data, isLoading } = useQuery({
 const conversation = computed(() => (snapshot_data.value?.conversation ?? []) as Chat.Message[])
 
 const { data: comments } = useQuery({
-  queryKey: ['conversationComments', uuid],
+  queryKey: snapshotKeys.comments(uuid),
   queryFn: () => listSessionComments({ path: { sessionUUID: uuid } }),
 })
 

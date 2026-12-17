@@ -13,6 +13,7 @@ import { useIconRender } from '@/hooks/useIconRender'
 import { t } from '@/locales'
 import { displayLocaleDate } from '@/utils/date'
 import { useUserStore } from '@/store'
+import { snapshotKeys } from '@/api/queryKeys'
 
 // Read-only message used by snapshot and bot pages. Comments are enabled when sessionUuid is set.
 interface Props {
@@ -58,7 +59,7 @@ const mutation = useMutation({
     body: { content: commentContent.value },
   }),
   onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: ['conversationComments', props.sessionUuid] })
+    queryClient.invalidateQueries({ queryKey: snapshotKeys.comments(props.sessionUuid ?? '') })
   },
 })
 
