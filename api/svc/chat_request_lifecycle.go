@@ -13,7 +13,7 @@ const (
 	ChatRequestStreaming ChatRequestStatus = "streaming"
 	ChatRequestCompleted ChatRequestStatus = "completed"
 	ChatRequestFailed    ChatRequestStatus = "failed"
-	ChatRequestCanceled  ChatRequestStatus = "canceled"
+	ChatRequestCanceled  ChatRequestStatus = "cancelled"
 )
 
 var ErrInvalidChatRequestTransition = errors.New("invalid chat request transition")

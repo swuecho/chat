@@ -141,3 +141,47 @@ func TestInvalidCompletionDoesNotInsertMessage(t *testing.T) {
 		t.Fatalf("orphan message lookup error=%v, want sql.ErrNoRows", err)
 	}
 }
+
+func TestCanceledChatRequestCanBeClaimedAgain(t *testing.T) {
+	ctx := context.Background()
+	q := sqlc_queries.New(testDB)
+
+	user, err := q.CreateAuthUser(ctx, sqlc_queries.CreateAuthUserParams{
+		Email: "request-cancel@test.com", Username: "request-cancel", Password: "test",
+	})
+	if err != nil {
+		t.Fatalf("CreateAuthUser() error = %v", err)
+	}
+	defer func() { _ = q.DeleteAuthUser(ctx, user.Email) }()
+	session, err := q.CreateChatSession(ctx, sqlc_queries.CreateChatSessionParams{
+		UserID: user.ID, Uuid: "request-cancel-session", Topic: "Request cancel", Model: "test-model",
+	})
+	if err != nil {
+		t.Fatalf("CreateChatSession() error = %v", err)
+	}
+	defer func() { _ = q.DeleteChatSession(ctx, session.ID) }()
+
+	service := NewChatService(q, "", "")
+	requestUUID := "request-cancel-uuid"
+	if err := service.Claim(ctx, requestUUID, session.Uuid, user.ID); err != nil {
+		t.Fatalf("Claim() error = %v", err)
+	}
+	if err := service.StartStreaming(ctx, requestUUID, session.Uuid, user.ID); err != nil {
+		t.Fatalf("StartStreaming() error = %v", err)
+	}
+	// A stopped answer must leave the request in a state the status CHECK
+	// constraint accepts, or it stays "streaming" and can never be retried.
+	if err := service.Cancel(ctx, requestUUID, session.Uuid, user.ID, "canceled"); err != nil {
+		t.Fatalf("Cancel() error = %v", err)
+	}
+	state, err := service.State(ctx, requestUUID, session.Uuid, user.ID)
+	if err != nil {
+		t.Fatalf("State() error = %v", err)
+	}
+	if state.Status != ChatRequestCanceled {
+		t.Fatalf("status after cancel = %q, want %q", state.Status, ChatRequestCanceled)
+	}
+	if err := service.Claim(ctx, requestUUID, session.Uuid, user.ID); err != nil {
+		t.Fatalf("re-claim after cancel error = %v", err)
+	}
+}

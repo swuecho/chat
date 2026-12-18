@@ -78,6 +78,21 @@ const PENDING_PREFIX = 'pending:'
 export const pendingAnswerId = (requestUuid: string) => `${PENDING_PREFIX}${requestUuid}`
 export const isPendingAnswerId = (uuid: string) => uuid.startsWith(PENDING_PREFIX)
 
+// The server drops a stopped answer, so refetching would erase what the user
+// already read. Keep the streamed text as a client-only row under a pending id
+// (delete stays local, regenerate re-asks) until the next reconcile. An answer
+// stopped before any text arrived is removed.
+export function keepStoppedAnswer(cache: MessageCache, answerId: string, pendingId: string): void {
+  const answer = cache.get(answerId)
+  if (!answer)
+    return
+  if (!answer.text) {
+    cache.remove(answerId)
+    return
+  }
+  cache.patch(answerId, { uuid: pendingId, loading: false, error: false })
+}
+
 type Schedule = (flush: () => void) => void
 const nextFrame: Schedule = (flush) => {
   if (typeof requestAnimationFrame === 'function')

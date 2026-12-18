@@ -9,6 +9,7 @@ import {
   createAnswerWriter,
   deleteMessage,
   generateMoreSuggestions,
+  keepStoppedAnswer,
   messageCache,
   pendingAnswerId,
   stepSuggestionBatch,
@@ -176,5 +177,26 @@ describe('message mutations', () => {
     expect(get()).toMatchObject({ suggestedQuestions: ['1', '2', '3'], currentSuggestedQuestionsBatch: 0 })
     stepSuggestionBatch(session, 'a', -1)
     expect(get().currentSuggestedQuestionsBatch).toBe(0)
+  })
+})
+
+describe('keepStoppedAnswer', () => {
+  let qc: QueryClient
+  beforeEach(() => {
+    qc = new QueryClient()
+  })
+
+  it('keeps streamed text under a pending id so the server id is not used', () => {
+    const cache = messageCache(qc, session)
+    cache.set([msg('q', { inversion: true }), msg('server-answer', { text: 'partial', loading: true })])
+    keepStoppedAnswer(cache, 'server-answer', pendingAnswerId('q'))
+    expect(cache.list()[1]).toMatchObject({ uuid: 'pending:q', text: 'partial', loading: false, error: false })
+  })
+
+  it('removes an answer stopped before any text arrived', () => {
+    const cache = messageCache(qc, session)
+    cache.set([msg('q', { inversion: true }), msg('pending:q', { text: '', loading: true })])
+    keepStoppedAnswer(cache, 'pending:q', 'pending:q')
+    expect(cache.list().map(m => m.uuid)).toEqual(['q'])
   })
 })

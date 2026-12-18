@@ -37,7 +37,8 @@ export default defineConfig({
     // video: 'on', // Record videos of all tests to `test-results` folder (check `test-results/`).
     /* Base URL to use in actions like `await page.goto('/')`. */
     // baseURL: 'http://localhost:3000',
-    baseURL: process.env.CI ? "http://localhost:8080" : "http://localhost:9002",
+    // E2E_BASE_URL points the tests at an already running app (no dev server is started).
+    baseURL: process.env.E2E_BASE_URL ?? (process.env.CI ? "http://localhost:8080" : "http://localhost:9002"),
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
@@ -84,7 +85,7 @@ export default defineConfig({
   // outputDir: 'test-results/',
 
   /* Run your local dev server before starting the tests */
-  webServer: {
+  webServer: process.env.E2E_BASE_URL ? undefined : {
     command: 'cd ../web && npm run dev',
     port: 9002,
     reuseExistingServer: !process.env.CI,
