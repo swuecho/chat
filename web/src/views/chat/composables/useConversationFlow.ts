@@ -6,7 +6,7 @@ import { useValidation } from './useValidation'
 import { nowISO } from '@/utils/date'
 import type { AnswerStreamEvent } from '@/utils/sse'
 import { queryClient } from '@/plugins/queryClient'
-import { createAnswerWriter, messageCache, pendingAnswerId } from '@/hooks/useMessages'
+import { createAnswerWriter, keepStoppedAnswer, messageCache, pendingAnswerId } from '@/hooks/useMessages'
 import type { MessageCache } from '@/hooks/useMessages'
 import { findCachedSession, refreshSessionTitle } from '@/hooks/useSessions'
 
@@ -112,7 +112,8 @@ export function useConversationFlow(
       catch (error) {
         // Reconcile once with the same request UUID. The server will either
         // replay a durably completed answer or safely reclaim a failed request.
-        if (!(error instanceof Error) || !error.message.includes('ended before it was saved'))
+        // A stop also ends the stream early; that is not a reason to retry.
+        if (controller.signal.aborted || !(error instanceof Error) || !error.message.includes('ended before it was saved'))
           throw error
         writer.flush()
         cache.patch(writer.id(), pendingAnswer(writer.id()))
@@ -126,7 +127,8 @@ export function useConversationFlow(
     }
     catch (error) {
       writer.flush()
-      markFailed(cache, writer.id(), error)
+      if (!controller.signal.aborted)
+        markFailed(cache, writer.id(), error)
     }
     finally {
       if (abortController.value === controller) {
@@ -136,8 +138,7 @@ export function useConversationFlow(
     }
 
     if (controller.signal.aborted) {
-      // Keep what streamed until the server copy (partial or dropped) replaces it.
-      void cache.reconcile()
+      keepStoppedAnswer(cache, writer.id(), pendingAnswerId(chatUuid))
       return
     }
     if (!streamCompleted)

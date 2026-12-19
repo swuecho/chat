@@ -210,7 +210,7 @@ func (q *Queries) GetChatRequest(ctx context.Context, arg GetChatRequestParams) 
 
 const markChatRequestCanceled = `-- name: MarkChatRequestCanceled :execrows
 UPDATE chat_request
-SET status = 'canceled', error_code = $4, updated_at = now()
+SET status = 'cancelled', error_code = $4, updated_at = now()
 WHERE uuid = $1
   AND chat_session_uuid = $2
   AND user_id = $3

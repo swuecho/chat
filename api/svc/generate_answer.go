@@ -90,10 +90,15 @@ func (u *GenerateAnswerUseCase) Execute(ctx context.Context, command GenerateAns
 	fail := func(code string, err error) (GenerateAnswerResult, error) {
 		failureCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
+		var transitionErr error
 		if code == "canceled" {
-			_ = u.lifecycle.Cancel(failureCtx, command.RequestUUID, command.Session.UUID, command.UserID, code)
+			transitionErr = u.lifecycle.Cancel(failureCtx, command.RequestUUID, command.Session.UUID, command.UserID, code)
 		} else {
-			_ = u.lifecycle.Fail(failureCtx, command.RequestUUID, command.Session.UUID, command.UserID, code)
+			transitionErr = u.lifecycle.Fail(failureCtx, command.RequestUUID, command.Session.UUID, command.UserID, code)
+		}
+		if transitionErr != nil {
+			// The request stays claimed, so retries of it are refused.
+			slog.Error("failed to record chat request outcome", "error", transitionErr, "requestUUID", command.RequestUUID, "code", code)
 		}
 		return GenerateAnswerResult{}, generationError(code, err)
 	}

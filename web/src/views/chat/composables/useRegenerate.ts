@@ -4,7 +4,7 @@ import { useStreamHandling } from './useStreamHandling'
 import { nowISO } from '@/utils/date'
 import { t } from '@/locales'
 import { queryClient } from '@/plugins/queryClient'
-import { createAnswerWriter, isPendingAnswerId, messageCache, pendingAnswerId } from '@/hooks/useMessages'
+import { createAnswerWriter, isPendingAnswerId, keepStoppedAnswer, messageCache, pendingAnswerId } from '@/hooks/useMessages'
 import type { MessageCache } from '@/hooks/useMessages'
 
 const regenerating: Partial<Chat.Message> = {
@@ -21,6 +21,9 @@ interface RegenerateTarget {
   // Message uuid sent to the server as the request's chatUuid.
   requestUuid: string
   isRegenerate: boolean
+  // Set when the answer was never saved: the question is sent again under its
+  // own request uuid (the server reclaims a failed or canceled request).
+  prompt?: string
 }
 
 // Regenerating an answer rewrites it in place. Regenerating a user message
@@ -38,7 +41,7 @@ function prepareTarget(cache: MessageCache, messageUuid: string): RegenerateTarg
     // ask again for the user message it answers.
     const question = messages[index - 1]
     if (isPendingAnswerId(message.uuid) && question?.inversion)
-      return { answerId: message.uuid, requestUuid: question.uuid, isRegenerate: false }
+      return { answerId: message.uuid, requestUuid: question.uuid, isRegenerate: false, prompt: question.text }
     return { answerId: message.uuid, requestUuid: message.uuid, isRegenerate: true }
   }
 
@@ -50,13 +53,13 @@ function prepareTarget(cache: MessageCache, messageUuid: string): RegenerateTarg
 
   const answerId = pendingAnswerId(message.uuid)
   cache.append({ ...regenerating, uuid: answerId, dateTime: nowISO() } as Chat.Message)
-  return { answerId, requestUuid: message.uuid, isRegenerate: false }
+  return { answerId, requestUuid: message.uuid, isRegenerate: false, prompt: message.text }
 }
 
 export function useRegenerate(sessionUuidRef: Ref<string>) {
   const loading = ref<boolean>(false)
   const abortController = ref<AbortController | null>(null)
-  const { streamRegenerateResponse } = useStreamHandling()
+  const { streamChatResponse, streamRegenerateResponse } = useStreamHandling()
 
   function stopRegenerate(): void {
     if (abortController.value) {
@@ -84,20 +87,25 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
     let failed = false
 
     try {
-      await streamRegenerateResponse(sessionUuid, target.requestUuid, target.isRegenerate, writer.handle, controller.signal)
+      if (target.prompt !== undefined)
+        await streamChatResponse(sessionUuid, target.requestUuid, target.prompt, writer.handle, controller.signal)
+      else
+        await streamRegenerateResponse(sessionUuid, target.requestUuid, target.isRegenerate, writer.handle, controller.signal)
       writer.flush()
     }
     catch (error) {
       writer.flush()
-      failed = true
-      console.error('Regenerate error:', error)
-      cache.patch(writer.id(), {
-        dateTime: nowISO(),
-        text: error instanceof Error ? error.message : t('common.wrong'),
-        inversion: false,
-        error: true,
-        loading: false,
-      })
+      if (!controller.signal.aborted) {
+        failed = true
+        console.error('Regenerate error:', error)
+        cache.patch(writer.id(), {
+          dateTime: nowISO(),
+          text: error instanceof Error ? error.message : t('common.wrong'),
+          inversion: false,
+          error: true,
+          loading: false,
+        })
+      }
     }
     finally {
       if (abortController.value === controller) {
@@ -106,8 +114,16 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
       }
     }
 
-    // The server copy wins for answer and artifact ids, and for what an
-    // aborted stream left behind.
+    if (controller.signal.aborted) {
+      // A stopped answer that was never saved keeps its streamed text. Stopping
+      // the regeneration of a saved answer brings back the server's copy.
+      if (isPendingAnswerId(target.answerId))
+        keepStoppedAnswer(cache, writer.id(), target.answerId)
+      else
+        void cache.reconcile()
+      return
+    }
+    // The server copy wins for answer and artifact ids.
     if (!failed)
       void cache.reconcile()
   }

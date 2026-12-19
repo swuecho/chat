@@ -209,7 +209,7 @@ Streaming is the one place where the client writes server data at high frequency
 3. **Address by id, not index.** The user message uses the client-generated `chatUuid` (already a uuidv7). The placeholder answer gets a client id `pending:<chatUuid>`. The first event that carries `answerId` swaps the id. Every write is `setQueryData(key, list => list.map(m => m.uuid === id ? {...m, ...patch} : m))`. Fetches can no longer shift an index under the stream.
 4. **Batch deltas.** Accumulate deltas in a local buffer and flush with one `setQueryData` per animation frame. vue-query makes `data` reactive, and one new array per token is wasted work on long answers. Artifact extraction runs on flush.
 5. **Mark streaming in UI state, not in the cache.** `chatUi.streaming[sessionUuid] = { abort, answerId }`. Components read `loading` from there. Message objects only carry `error` for a failed answer.
-6. **Reconcile once at the end.** On success, `invalidateQueries({ queryKey: key })`. This replaces the "silent" `syncChatMessages`, and the server copy wins for artifact IDs. On abort, keep what was streamed and invalidate (the server persists partial answers or drops them, and either way the cache matches it). On error, write the error state into the placeholder by id.
+6. **Reconcile once at the end.** On success, `invalidateQueries({ queryKey: key })`. This replaces the "silent" `syncChatMessages`, and the server copy wins for artifact IDs. On abort, keep what was streamed without invalidating: the server drops a stopped answer, so a refetch would erase it. The stopped answer stays as a client-only row under a pending id until the next reconcile. On error, write the error state into the placeholder by id.
 7. **Suggested questions** arrive as a later event on the same stream and patch the message by id. The batch cursor (`currentSuggestedQuestionsBatch`) moves to `chatUi`, keyed by message uuid, because it's view state.
 8. **Regenerate** reuses the same helper: patch by the target message id instead of `updateIndex`.
 
@@ -239,6 +239,7 @@ export function messageCache(qc: QueryClient, sessionUuid: string) {
 - The suggestion batch cursor stays on the cached message. Messages are `staleTime: Infinity`, so only a reconcile resets it to the latest batch, which is what a fresh load shows anyway.
 - A failed answer that never got a server id stays `pending:`. Deleting it is local-only. Regenerating it asks again for the user message before it, instead of sending the placeholder id to the server.
 - Regenerate now reconciles at the end too (before 4b, it never refetched, so an aborted regenerate left a spinner until the next reload).
+- Stopping keeps the streamed text (fixed after 4b, which reconciled on abort and so erased it). Regenerating an answer the server never saved (stopped or failed) sends its question again under the question's request uuid; the server reclaims a failed or cancelled request. Stopping the regeneration of a saved answer reconciles, which brings back the saved copy.
 
 ### 2.6 What stays in Pinia
 

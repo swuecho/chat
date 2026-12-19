@@ -33,7 +33,7 @@ Manages the main conversation flow and user interactions.
 - `startStream()` - Main conversation handler
 - `validateConversationInput()` - Input validation with user feedback
 - `addUserMessage()` - Appends the user message to the session's message cache
-- `stopStream()` - Aborts the stream; the cache is then reconciled with the server
+- `stopStream()` - Aborts the stream; the streamed text stays as a client-only answer (the server does not save stopped answers)
 
 Messages live in the vue-query cache (`hooks/useMessages.ts`). Streaming writes
 go through `createAnswerWriter`, which addresses the answer by id and batches
