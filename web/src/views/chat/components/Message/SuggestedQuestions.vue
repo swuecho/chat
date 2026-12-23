@@ -3,7 +3,6 @@ import { computed } from 'vue'
 
 interface Props {
   questions: string[]
-  loading?: boolean
   batches?: string[][]
   currentBatch?: number
   generating?: boolean
@@ -67,10 +66,6 @@ const totalBatches = computed(() => {
           />
         </svg>
         <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ $t('chat.suggestedQuestions') }}</span>
-        <!-- Loading spinner inline with title -->
-        <div v-if="loading" class="ml-2">
-          <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-500" />
-        </div>
         <!-- Generating spinner -->
         <div v-if="generating" class="ml-2">
           <div class="animate-spin rounded-full h-3 w-3 border-b-2 border-green-500" />
@@ -103,7 +98,7 @@ const totalBatches = computed(() => {
     </div>
 
     <!-- Actual questions -->
-    <div v-if="!loading && questions.length > 0" class="space-y-2">
+    <div v-if="questions.length > 0" class="space-y-2">
       <button
         v-for="(question, index) in questions" :key="index"
         class="w-full text-left p-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-gray-600 transition-colors duration-200 text-sm text-gray-800 dark:text-gray-200"

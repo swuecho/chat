@@ -134,10 +134,8 @@ export function createAnswerWriter(cache: MessageCache, initialId: string, sched
     }
     flush()
     const patch: Partial<Chat.Message> = { loading: false, error: false }
-    if (event.type === 'suggested_questions' && event.suggestedQuestions?.length) {
+    if (event.type === 'suggested_questions' && event.suggestedQuestions?.length)
       patch.suggestedQuestions = event.suggestedQuestions
-      patch.suggestedQuestionsLoading = false
-    }
     cache.patch(id, patch)
   }
 

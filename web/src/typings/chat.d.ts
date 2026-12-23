@@ -21,7 +21,6 @@ declare namespace Chat {
     isPin?: boolean
     artifacts?: Artifact[]
     suggestedQuestions?: string[]
-    suggestedQuestionsLoading?: boolean
     suggestedQuestionsBatches?: string[][]
     currentSuggestedQuestionsBatch?: number
     suggestedQuestionsGenerating?: boolean

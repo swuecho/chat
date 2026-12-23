@@ -96,7 +96,6 @@ async function handleGenerateMoreSuggestions(messageUuid: string) {
         :model="item?.model || chatSession?.model" :text="item.text || ''" :inversion="item.inversion" :error="item.error"
         :is-prompt="item.isPrompt" :is-pin="item.isPin" :loading="item.loading" :index="index"
         :artifacts="item.artifacts" :suggested-questions="item.suggestedQuestions"
-        :suggested-questions-loading="item.suggestedQuestionsLoading"
         :suggested-questions-batches="item.suggestedQuestionsBatches"
         :current-suggested-questions-batch="item.currentSuggestedQuestionsBatch"
         :suggested-questions-generating="item.suggestedQuestionsGenerating"
