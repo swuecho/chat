@@ -108,7 +108,7 @@ describe('createAnswerWriter', () => {
     const writer = createAnswerWriter(cache, pending, frames.schedule)
     writer.handle({ type: 'delta', delta: 'Done' })
     writer.handle({ type: 'suggested_questions', suggestedQuestions: ['q1'] })
-    expect(cache.get(pending)).toMatchObject({ text: 'Done', suggestedQuestions: ['q1'], suggestedQuestionsLoading: false })
+    expect(cache.get(pending)).toMatchObject({ text: 'Done', suggestedQuestions: ['q1'] })
     writer.handle({ type: 'delta', delta: '!' })
     writer.flush()
     expect(cache.get(pending)?.text).toBe('Done!')

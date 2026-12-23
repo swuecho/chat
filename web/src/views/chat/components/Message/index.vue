@@ -23,7 +23,6 @@ interface Props {
   pining?: boolean
   artifacts?: Chat.Artifact[]
   suggestedQuestions?: string[]
-  suggestedQuestionsLoading?: boolean
   suggestedQuestionsBatches?: string[][]
   currentSuggestedQuestionsBatch?: number
   suggestedQuestionsGenerating?: boolean
@@ -138,9 +137,8 @@ function handleEditConfirm() {
           </div>
         </div>
         <SuggestedQuestions
-          v-if="!inversion && exploreMode && !loading && (suggestedQuestionsLoading || (suggestedQuestions && suggestedQuestions.length > 0))"
-          :questions="suggestedQuestions || []"
-          :loading="suggestedQuestionsLoading && (!suggestedQuestions || suggestedQuestions.length === 0)"
+          v-if="!inversion && exploreMode && !loading && suggestedQuestions?.length"
+          :questions="suggestedQuestions"
           :batches="suggestedQuestionsBatches" :current-batch="currentSuggestedQuestionsBatch"
           :generating="suggestedQuestionsGenerating" @use-question="emit('useQuestion', $event)"
           @generate-more="emit('generateMoreSuggestions')" @previous-batch="emit('previousSuggestionsBatch')"

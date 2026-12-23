@@ -8,7 +8,7 @@ import type { AnswerStreamEvent } from '@/utils/sse'
 import { queryClient } from '@/plugins/queryClient'
 import { createAnswerWriter, keepStoppedAnswer, messageCache, pendingAnswerId } from '@/hooks/useMessages'
 import type { MessageCache } from '@/hooks/useMessages'
-import { findCachedSession, refreshSessionTitle } from '@/hooks/useSessions'
+import { refreshSessionTitle } from '@/hooks/useSessions'
 
 const pendingAnswer = (uuid: string): Chat.Message => ({
   uuid,
@@ -97,11 +97,7 @@ export function useConversationFlow(
 
     await cache.cancel()
     let writer = createAnswerWriter(cache, pendingAnswerId(chatUuid))
-    cache.append({
-      ...pendingAnswer(writer.id()),
-      // The suggestions arrive on this stream, after the answer text.
-      suggestedQuestionsLoading: findCachedSession(sessionUuid)?.exploreMode ?? false,
-    })
+    cache.append(pendingAnswer(writer.id()))
     await smoothScrollToBottomIfAtBottom()
 
     const handleAnswerEvent = async (event: AnswerStreamEvent) => {
@@ -135,8 +131,6 @@ export function useConversationFlow(
         markFailed(cache, writer.id(), error)
     }
     finally {
-      // No more suggestions can arrive, whether or not any were generated.
-      cache.patch(writer.id(), { suggestedQuestionsLoading: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null

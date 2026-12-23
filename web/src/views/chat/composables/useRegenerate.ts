@@ -12,7 +12,10 @@ const regenerating: Partial<Chat.Message> = {
   inversion: false,
   error: false,
   loading: true,
-  suggestedQuestionsLoading: true,
+  // Follow-up questions show only once the new answer is complete.
+  suggestedQuestions: undefined,
+  suggestedQuestionsBatches: undefined,
+  currentSuggestedQuestionsBatch: undefined,
 }
 
 interface RegenerateTarget {
@@ -108,8 +111,6 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
       }
     }
     finally {
-      // No more suggestions can arrive, whether or not any were generated.
-      cache.patch(writer.id(), { suggestedQuestionsLoading: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null
