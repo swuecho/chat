@@ -14,6 +14,8 @@ import (
 	"github.com/swuecho/chat_backend/sqlc_queries"
 )
 
+const suggestionInstruction = `Based on the conversation provided by the user, generate 3 thoughtful follow-up questions that would help explore the topic further. Return only the questions, one per line, without numbering or bullet points.`
+
 type SuggestionGenerator interface {
 	GenerateSuggestions(context.Context, string, []domain.Message) []string
 }
@@ -29,25 +31,7 @@ func NewLLMSuggestionGenerator(q *sqlc_queries.Queries, openAIProxy string) *LLM
 
 // generateSuggestedQuestions generates follow-up questions based on the conversation context
 func (s *LLMSuggestionGenerator) GenerateSuggestions(ctx context.Context, content string, messages []domain.Message) []string {
-	// Create a simplified prompt to generate follow-up questions
-	prompt := `Based on the following conversation, generate 3 thoughtful follow-up questions that would help explore the topic further. Return only the questions, one per line, without numbering or bullet points.
-
-Conversation context:
-`
-
-	// Add the last few messages for context (limit to avoid token overflow)
-	contextMessages := messages
-	if len(messages) > 6 {
-		contextMessages = messages[len(messages)-6:]
-	}
-
-	for _, msg := range contextMessages {
-		prompt += fmt.Sprintf("%s: %s\n", msg.Role, msg.Content)
-	}
-
-	prompt += fmt.Sprintf("assistant: %s\n\nGenerate 3 follow-up questions:", content)
-
-	questions := s.callLLMForSuggestions(ctx, prompt)
+	questions := s.callLLMForSuggestions(ctx, suggestionMessages(content, messages))
 
 	// Parse the response into individual questions
 	lines := strings.Split(strings.TrimSpace(questions), "\n")
@@ -68,9 +52,31 @@ Conversation context:
 	return result
 }
 
+// suggestionMessages builds the request for follow-up questions. Providers treat
+// the first message as the system prompt and reject requests without user input,
+// so the instruction and the conversation must be separate messages.
+func suggestionMessages(content string, messages []domain.Message) []domain.Message {
+	// Only the last few messages are sent, to avoid token overflow.
+	if len(messages) > 6 {
+		messages = messages[len(messages)-6:]
+	}
+
+	var prompt strings.Builder
+	prompt.WriteString("Conversation context:\n")
+	for _, msg := range messages {
+		fmt.Fprintf(&prompt, "%s: %s\n", msg.Role, msg.Content)
+	}
+	fmt.Fprintf(&prompt, "assistant: %s\n\nGenerate 3 follow-up questions:", content)
+
+	return []domain.Message{
+		{Role: "system", Content: suggestionInstruction},
+		{Role: "user", Content: prompt.String()},
+	}
+}
+
 // callLLMForSuggestions picks a model and asks it for follow-up questions.
 // Failures are logged and yield no suggestions; they never fail the chat.
-func (s *LLMSuggestionGenerator) callLLMForSuggestions(ctx context.Context, prompt string) string {
+func (s *LLMSuggestionGenerator) callLLMForSuggestions(ctx context.Context, messages []domain.Message) string {
 	model, ok := s.suggestionModel(ctx)
 	if !ok {
 		slog.Warn("No enabled models available for suggestions")
@@ -80,7 +86,7 @@ func (s *LLMSuggestionGenerator) callLLMForSuggestions(ctx context.Context, prom
 	ctx, cancel := context.WithTimeout(ctx, suggestionTimeout)
 	defer cancel()
 
-	answer, err := provider.Complete(ctx, providerModel(model), []domain.Message{{Role: "user", Content: prompt}}, provider.CompleteOptions{
+	answer, err := provider.Complete(ctx, providerModel(model), messages, provider.CompleteOptions{
 		MaxTokens:   200, // Keep suggestions concise
 		Temperature: 0.7,
 		ChatUUID:    "suggestions",

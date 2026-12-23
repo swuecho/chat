@@ -108,6 +108,8 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
       }
     }
     finally {
+      // No more suggestions can arrive, whether or not any were generated.
+      cache.patch(writer.id(), { suggestedQuestionsLoading: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null
