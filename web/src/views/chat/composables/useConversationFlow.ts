@@ -97,7 +97,11 @@ export function useConversationFlow(
 
     await cache.cancel()
     let writer = createAnswerWriter(cache, pendingAnswerId(chatUuid))
-    cache.append(pendingAnswer(writer.id()))
+    cache.append({
+      ...pendingAnswer(writer.id()),
+      // The suggestions arrive on this stream, after the answer text.
+      suggestedQuestionsLoading: findCachedSession(sessionUuid)?.exploreMode ?? false,
+    })
     await smoothScrollToBottomIfAtBottom()
 
     const handleAnswerEvent = async (event: AnswerStreamEvent) => {
@@ -131,6 +135,8 @@ export function useConversationFlow(
         markFailed(cache, writer.id(), error)
     }
     finally {
+      // No more suggestions can arrive, whether or not any were generated.
+      cache.patch(writer.id(), { suggestedQuestionsLoading: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null
@@ -157,10 +163,6 @@ export function useConversationFlow(
     void refreshSessionTitle(sessionUuid).catch((error) => {
       console.error('Failed to refresh session title:', error)
     })
-
-    const answer = cache.get(writer.id())
-    if (findCachedSession(sessionUuid)?.exploreMode && answer && !answer.inversion)
-      cache.patch(answer.uuid, { suggestedQuestionsLoading: true })
   }
 
   return {
