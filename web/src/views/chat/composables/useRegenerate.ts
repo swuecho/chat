@@ -98,7 +98,7 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
     }
     catch (error) {
       writer.flush()
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && !writer.saved()) {
         failed = true
         console.error('Regenerate error:', error)
         cache.patch(writer.id(), {
@@ -111,13 +111,15 @@ export function useRegenerate(sessionUuidRef: Ref<string>) {
       }
     }
     finally {
+      // No more questions can arrive, whether or not any were generated.
+      cache.patch(writer.id(), { suggestedQuestionsGenerating: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null
       }
     }
 
-    if (controller.signal.aborted) {
+    if (controller.signal.aborted && !writer.saved()) {
       // A stopped answer that was never saved keeps its streamed text. Stopping
       // the regeneration of a saved answer brings back the server's copy.
       if (isPendingAnswerId(target.answerId))

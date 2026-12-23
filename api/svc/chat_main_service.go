@@ -316,9 +316,9 @@ func (s *ChatService) CreateChatMessageSimple(ctx context.Context, sessionUuid, 
 	return chatMessageFromRecord(message), nil
 }
 
-// CompleteChatRequestWithSuggestedQuestions atomically saves the assistant
-// message and marks its originating request completed.
-func (s *ChatService) CompleteChatRequestWithSuggestedQuestions(ctx context.Context, requestUuid, sessionUuid, uuid, content, reasoningContent, model string, userId int32, baseURL string, is_summarize_mode, exploreMode bool, messages []domain.Message) (ChatMessage, error) {
+// CompleteChatRequest atomically saves the assistant message and marks its
+// originating request completed.
+func (s *ChatService) CompleteChatRequest(ctx context.Context, requestUuid, sessionUuid, uuid, content, reasoningContent, model string, userId int32, baseURL string, is_summarize_mode bool) (ChatMessage, error) {
 	numTokens, err := provider.GetTokenCount(content)
 	if err != nil {
 		slog.Warn("Failed to get token count", "error", err)
@@ -340,17 +340,6 @@ func (s *ChatService) CompleteChatRequestWithSuggestedQuestions(ctx context.Cont
 		artifactsJSON = json.RawMessage([]byte("[]"))
 	}
 
-	// Generate suggested questions if explore mode is enabled and role is assistant
-	suggestedQuestions := json.RawMessage([]byte("[]"))
-	if exploreMode && messages != nil {
-		questions := s.suggestions.GenerateSuggestions(ctx, content, messages)
-		if questionsJSON, err := json.Marshal(questions); err == nil {
-			suggestedQuestions = questionsJSON
-		} else {
-			slog.Warn("Failed to marshal suggested questions", "error", err)
-		}
-	}
-
 	params := sqlc_queries.CompleteChatRequestWithMessageParams{
 		ChatSessionUuid:    sessionUuid,
 		MessageUuid:        uuid,
@@ -364,7 +353,7 @@ func (s *ChatService) CompleteChatRequestWithSuggestedQuestions(ctx context.Cont
 		TokenCount:         int32(numTokens),
 		Raw:                json.RawMessage([]byte("{}")),
 		Artifacts:          artifactsJSON,
-		SuggestedQuestions: suggestedQuestions,
+		SuggestedQuestions: json.RawMessage("[]"),
 		RequestUuid:        requestUuid,
 	}
 	message, err := s.q.CompleteChatRequestWithMessage(ctx, params)

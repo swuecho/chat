@@ -147,16 +147,7 @@ func (u *RegenerateAnswerUseCase) Execute(ctx context.Context, command Regenerat
 	}
 	var suggested json.RawMessage
 	if session.ExploreMode {
-		questions := u.suggestions.GenerateSuggestions(ctx, answer.Answer, messages)
-		if len(questions) > 0 {
-			suggested, err = json.Marshal(questions)
-			if err != nil {
-				return RegenerateAnswerResult{}, err
-			}
-			if err := u.chat.UpdateChatMessageSuggestions(ctx, command.MessageUUID, command.UserID, suggested); err != nil {
-				return RegenerateAnswerResult{}, err
-			}
-		}
+		suggested = addSuggestions(ctx, u.chat, u.suggestions, u.chunks, command.MessageUUID, command.UserID, answer.Answer, messages)
 	}
 	return RegenerateAnswerResult{Answer: *answer, SuggestedQuestions: suggested}, nil
 }

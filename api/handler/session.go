@@ -88,7 +88,7 @@ func (h *ChatSessionHandler) createChatSessionByUUID(r *http.Request, req create
 		SessionUUID: req.UUID, UserID: userID, Topic: req.Topic,
 		MaxLength: dto.DefaultMaxLength, Temperature: dto.DefaultTemperature,
 		Model: req.Model, TopP: dto.DefaultTopP, N: dto.DefaultN,
-		SummarizeMode: false, ExploreMode: false, ArtifactEnabled: false,
+		SummarizeMode: false, ExploreMode: true, ArtifactEnabled: false,
 		EnsureSystemPrompt: true, DefaultSystemPrompt: req.DefaultSystemPrompt, ActivateGlobally: true,
 	})
 	if err != nil {

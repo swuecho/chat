@@ -131,6 +131,7 @@ type workspaceSessionCreatedHTTPResponse struct {
 	Topic           string `json:"topic"`
 	Model           string `json:"model"`
 	ArtifactEnabled bool   `json:"artifactEnabled"`
+	ExploreMode     bool   `json:"exploreMode"`
 	WorkspaceUUID   string `json:"workspaceUuid"`
 	CreatedAt       string `json:"createdAt"`
 }

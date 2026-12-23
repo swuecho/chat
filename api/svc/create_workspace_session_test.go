@@ -23,6 +23,9 @@ func TestCreateWorkspaceSessionCommitsCompleteAggregate(t *testing.T) {
 	if result.Session.WorkspaceID == nil || *result.Session.WorkspaceID != workspace.ID {
 		t.Fatalf("session workspace mismatch: %#v", result.Session.WorkspaceID)
 	}
+	if !result.Session.ExploreMode {
+		t.Fatal("new sessions must start in explore mode")
+	}
 	prompt, err := q.GetOneChatPromptBySessionUUID(context.Background(), result.Session.UUID)
 	if err != nil {
 		t.Fatal(err)
