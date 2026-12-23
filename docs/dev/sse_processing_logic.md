@@ -51,7 +51,10 @@ protocol error. There is no compatibility fallback.
 `processAnswerEvent()` applies accepted events to the chat store:
 
 - `delta` and `reasoning_delta` append text and refresh extracted artifacts;
-- `suggested_questions` stores the suggestions;
+- `suggested_questions` stores the suggestions. In explore mode it is first sent
+  with `suggestionsPending: true` and no questions, once the answer is
+  complete and saved (`persisted: true`), so the client can show that questions
+  are being generated. A stream cut off after that still has a saved answer;
 - `started` and `completed` update answer identity and loading state;
 - `failed` and `canceled` are surfaced through the stream error path.
 

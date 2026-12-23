@@ -6178,6 +6178,9 @@
             },
             "type": "array"
           },
+          "suggestionsPending": {
+            "type": "boolean"
+          },
           "persisted": {
             "type": "boolean"
           },
@@ -8829,6 +8832,9 @@
           "artifactEnabled": {
             "type": "boolean"
           },
+          "exploreMode": {
+            "type": "boolean"
+          },
           "workspaceUuid": {
             "type": "string"
           },
@@ -8843,6 +8849,7 @@
           "topic",
           "model",
           "artifactEnabled",
+          "exploreMode",
           "workspaceUuid",
           "createdAt"
         ]

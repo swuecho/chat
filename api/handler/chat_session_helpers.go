@@ -19,6 +19,10 @@ func (s answerEventChunkSink) WriteAnswerChunk(_ context.Context, chunk provider
 	return s.events.Emit(provider.AnswerEvent{Type: provider.AnswerEventDelta, AnswerID: chunk.ID, Delta: chunk.Content})
 }
 
+func (s answerEventChunkSink) SuggestionsPending(_ context.Context, answerID string) error {
+	return s.events.Emit(provider.AnswerEvent{Type: provider.AnswerEventSuggested, AnswerID: answerID, SuggestionsPending: true, Persisted: true})
+}
+
 func (h *ChatHandler) generateSessionTitle(session *svc.ChatSession, userID int32) {
 	ctx, cancel := context.WithTimeout(context.Background(), sessionTitleGenerationTimeout)
 	defer cancel()

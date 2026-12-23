@@ -23,11 +23,18 @@ vi.mock('../useStreamHandling', () => ({
   }),
 }))
 
+type OnEvent = (event: AnswerStreamEvent) => void
+
 const cache = messageCache(queryClient, 's')
 const answer = () => cache.list().find(m => !m.inversion)
 const noop = async () => {}
 
-const send = () => useConversationFlow(ref('s'), noop, noop).startStream('hi', 'q')
+let stop = noop as () => void
+function send() {
+  const flow = useConversationFlow(ref('s'), noop, noop)
+  stop = flow.stopStream
+  return flow.startStream('hi', 'q')
+}
 function regenerate() {
   cache.append({
     uuid: 'a',
@@ -38,27 +45,67 @@ function regenerate() {
     suggestedQuestionsBatches: [['older'], ['old']],
     currentSuggestedQuestionsBatch: 1,
   })
-  return useRegenerate(ref('s')).onRegenerate('a')
+  const flow = useRegenerate(ref('s'))
+  stop = flow.stopRegenerate
+  return flow.onRegenerate('a')
 }
 
 describe.each([['send', send], ['regenerate', regenerate]])('suggested questions: %s', (_name, run) => {
   beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     queryClient.clear()
     cache.set([{ uuid: 'q', dateTime: '', text: 'hi', inversion: true }])
   })
 
-  it('appear only after the answer text', async () => {
+  it('are pending after the answer text, then appear', async () => {
     let duringAnswer: Chat.Message | undefined
-    mocks.stream.mockReset().mockImplementation(async (onEvent: (event: AnswerStreamEvent) => void) => {
+    let whilePending: Chat.Message | undefined
+    mocks.stream.mockReset().mockImplementation(async (onEvent: OnEvent) => {
       onEvent({ type: 'started', answerId: 'a' })
       onEvent({ type: 'delta', answerId: 'a', delta: 'new' })
       duringAnswer = answer()
+      onEvent({ type: 'suggested_questions', answerId: 'a', suggestionsPending: true })
+      whilePending = answer()
       onEvent({ type: 'suggested_questions', answerId: 'a', suggestedQuestions: ['next'] })
     })
     await run()
     expect(duringAnswer).toBeDefined()
+    expect(duringAnswer?.suggestedQuestionsGenerating).toBeFalsy()
     expect(duringAnswer?.suggestedQuestions).toBeUndefined()
     expect(duringAnswer?.suggestedQuestionsBatches).toBeUndefined()
-    expect(answer()).toMatchObject({ text: 'new', suggestedQuestions: ['next'] })
+    expect(whilePending).toMatchObject({ text: 'new', loading: false, suggestedQuestionsGenerating: true })
+    expect(answer()).toMatchObject({ text: 'new', suggestedQuestions: ['next'], suggestedQuestionsGenerating: false })
+  })
+
+  it('stop being pending when none arrive or the stream fails', async () => {
+    for (const error of [null, new Error('boom')]) {
+      cache.set([{ uuid: 'q', dateTime: '', text: 'hi', inversion: true }])
+      mocks.stream.mockReset().mockImplementation(async (onEvent: OnEvent) => {
+        onEvent({ type: 'suggested_questions', answerId: 'a', suggestionsPending: true })
+        if (error)
+          throw error
+      })
+      await run()
+      expect(answer()?.suggestedQuestionsGenerating).toBe(false)
+    }
+  })
+
+  it.each([
+    ['stopped', () => stop()],
+    ['disconnected', () => {
+      throw new Error('The response stream ended before it was saved')
+    }],
+  ])('leave the saved answer in place when %s while pending', async (_case, interrupt) => {
+    const refetch = vi.spyOn(queryClient, 'invalidateQueries')
+    mocks.stream.mockReset().mockImplementation(async (onEvent: OnEvent) => {
+      onEvent({ type: 'delta', answerId: 'a', delta: 'new' })
+      onEvent({ type: 'suggested_questions', answerId: 'a', suggestionsPending: true, persisted: true })
+      interrupt()
+    })
+    await run()
+    expect(answer()).toMatchObject({ uuid: 'a', text: 'new', error: false, suggestedQuestionsGenerating: false })
+    expect(mocks.stream).toHaveBeenCalledTimes(1)
+    expect(refetch).toHaveBeenCalledWith({ queryKey: cache.key })
+    refetch.mockRestore()
   })
 })

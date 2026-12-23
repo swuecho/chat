@@ -15,6 +15,7 @@ export type AnswerEvent = {
     answerId?: string;
     delta?: string;
     suggestedQuestions?: Array<string>;
+    suggestionsPending?: boolean;
     persisted: boolean;
     code?: string;
     message?: string;
@@ -702,6 +703,7 @@ export type WorkspaceSessionCreatedHttpResponse = {
     topic: string;
     model: string;
     artifactEnabled: boolean;
+    exploreMode: boolean;
     workspaceUuid: string;
     createdAt: string;
 };

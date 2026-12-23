@@ -113,7 +113,7 @@ export function useConversationFlow(
         // Reconcile once with the same request UUID. The server will either
         // replay a durably completed answer or safely reclaim a failed request.
         // A stop also ends the stream early; that is not a reason to retry.
-        if (controller.signal.aborted || !(error instanceof Error) || !error.message.includes('ended before it was saved'))
+        if (controller.signal.aborted || writer.saved() || !(error instanceof Error) || !error.message.includes('ended before it was saved'))
           throw error
         writer.flush()
         cache.patch(writer.id(), pendingAnswer(writer.id()))
@@ -127,21 +127,25 @@ export function useConversationFlow(
     }
     catch (error) {
       writer.flush()
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted && !writer.saved())
         markFailed(cache, writer.id(), error)
     }
     finally {
+      // No more questions can arrive, whether or not any were generated.
+      cache.patch(writer.id(), { suggestedQuestionsGenerating: false })
       if (abortController.value === controller) {
         loading.value = false
         abortController.value = null
       }
     }
 
-    if (controller.signal.aborted) {
+    // A saved answer is complete even if the stream was cut off while its
+    // questions were being generated.
+    if (controller.signal.aborted && !writer.saved()) {
       keepStoppedAnswer(cache, writer.id(), pendingAnswerId(chatUuid))
       return
     }
-    if (!streamCompleted)
+    if (!streamCompleted && !writer.saved())
       return
 
     try {

@@ -27,7 +27,7 @@ func (h *ChatWorkspaceHandler) createSessionInWorkspace(r *http.Request, req cre
 	session := result.Session
 
 	return workspaceSessionCreatedHTTPResponse{UUID: session.UUID, Topic: session.Topic,
-		Model: session.Model, ArtifactEnabled: session.ArtifactEnabled, WorkspaceUUID: result.WorkspaceUUID,
+		Model: session.Model, ArtifactEnabled: session.ArtifactEnabled, ExploreMode: session.ExploreMode, WorkspaceUUID: result.WorkspaceUUID,
 		CreatedAt: session.CreatedAt.Format("2006-01-02T15:04:05Z")}, nil
 }
 

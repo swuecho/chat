@@ -137,8 +137,8 @@ function handleEditConfirm() {
           </div>
         </div>
         <SuggestedQuestions
-          v-if="!inversion && exploreMode && !loading && suggestedQuestions?.length"
-          :questions="suggestedQuestions"
+          v-if="!inversion && exploreMode && !loading && (suggestedQuestionsGenerating || suggestedQuestions?.length)"
+          :questions="suggestedQuestions ?? []"
           :batches="suggestedQuestionsBatches" :current-batch="currentSuggestedQuestionsBatch"
           :generating="suggestedQuestionsGenerating" @use-question="emit('useQuestion', $event)"
           @generate-more="emit('generateMoreSuggestions')" @previous-batch="emit('previousSuggestionsBatch')"

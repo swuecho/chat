@@ -97,6 +97,11 @@ const totalBatches = computed(() => {
       </div>
     </div>
 
+    <!-- First questions are still being generated -->
+    <div v-if="generating && questions.length === 0" class="text-sm text-gray-500 dark:text-gray-400" role="status">
+      {{ $t('chat.generating') }}
+    </div>
+
     <!-- Actual questions -->
     <div v-if="questions.length > 0" class="space-y-2">
       <button

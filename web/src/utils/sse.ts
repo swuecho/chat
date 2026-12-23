@@ -12,6 +12,8 @@ export interface AnswerStreamEvent {
   answerId?: string
   delta?: string
   suggestedQuestions?: string[]
+  // The answer is complete and saved; its suggested questions are being generated.
+  suggestionsPending?: boolean
   persisted?: boolean
   code?: string
   message?: string

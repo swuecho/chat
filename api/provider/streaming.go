@@ -34,9 +34,13 @@ type AnswerEvent struct {
 	AnswerID           string          `json:"answerId,omitempty"`
 	Delta              string          `json:"delta,omitempty"`
 	SuggestedQuestions []string        `json:"suggestedQuestions,omitempty"`
-	Persisted          bool            `json:"persisted"`
-	Code               string          `json:"code,omitempty"`
-	Message            string          `json:"message,omitempty"`
+	// SuggestionsPending marks a suggested_questions event sent when the answer
+	// is complete and saved (persisted is true) and its questions are still being generated. It is a flag
+	// rather than an event type because clients reject event types they don't know.
+	SuggestionsPending bool   `json:"suggestionsPending,omitempty"`
+	Persisted          bool   `json:"persisted"`
+	Code               string `json:"code,omitempty"`
+	Message            string `json:"message,omitempty"`
 }
 
 // FlushAnswerEvent emits a typed SSE event. A completed event must only be sent

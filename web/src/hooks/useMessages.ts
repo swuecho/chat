@@ -107,6 +107,7 @@ export function createAnswerWriter(cache: MessageCache, initialId: string, sched
   let id = initialId
   let buffered = ''
   let scheduled = false
+  let saved = false
 
   function flush() {
     scheduled = false
@@ -133,13 +134,20 @@ export function createAnswerWriter(cache: MessageCache, initialId: string, sched
       return
     }
     flush()
+    if (event.persisted)
+      saved = true
     const patch: Partial<Chat.Message> = { loading: false, error: false }
-    if (event.type === 'suggested_questions' && event.suggestedQuestions?.length)
-      patch.suggestedQuestions = event.suggestedQuestions
+    if (event.type === 'suggested_questions') {
+      patch.suggestedQuestionsGenerating = event.suggestionsPending ?? false
+      if (event.suggestedQuestions?.length)
+        patch.suggestedQuestions = event.suggestedQuestions
+    }
     cache.patch(id, patch)
   }
 
-  return { handle, flush, id: () => id }
+  // `saved`: the server stored the whole answer. That can be before the stream
+  // ends, while its suggested questions are still being generated.
+  return { handle, flush, id: () => id, saved: () => saved }
 }
 
 // --- Message mutations ---

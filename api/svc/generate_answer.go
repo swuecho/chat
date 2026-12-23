@@ -30,6 +30,31 @@ type ModelSelector interface {
 // workflow to HTTP or SSE.
 type AnswerChunkSink interface {
 	WriteAnswerChunk(context.Context, provider.StreamChunk) error
+	// SuggestionsPending reports that the answer is complete and saved and its
+	// follow-up questions are about to be generated.
+	SuggestionsPending(ctx context.Context, answerID string) error
+}
+
+// addSuggestions generates and stores follow-up questions for an answer that is
+// already saved. Failures are only logged: they must not fail the saved answer.
+func addSuggestions(ctx context.Context, chat *ChatService, generator SuggestionGenerator, sink AnswerChunkSink, messageUUID string, userID int32, answer string, messages []domain.Message) json.RawMessage {
+	if err := sink.SuggestionsPending(ctx, messageUUID); err != nil {
+		slog.Warn("failed to report pending suggestions", "error", err, "messageUUID", messageUUID)
+	}
+	questions := generator.GenerateSuggestions(ctx, answer, messages)
+	if len(questions) == 0 {
+		return nil
+	}
+	suggested, err := json.Marshal(questions)
+	if err != nil {
+		slog.Warn("failed to marshal suggested questions", "error", err, "messageUUID", messageUUID)
+		return nil
+	}
+	if err := chat.UpdateChatMessageSuggestions(ctx, messageUUID, userID, suggested); err != nil {
+		slog.Warn("failed to save suggested questions", "error", err, "messageUUID", messageUUID)
+		return nil
+	}
+	return suggested
 }
 
 // ChatLogPolicy decides whether a conversation should be written to the audit
@@ -41,6 +66,7 @@ type ChatLogPolicy interface {
 type discardAnswerChunks struct{}
 
 func (discardAnswerChunks) WriteAnswerChunk(context.Context, provider.StreamChunk) error { return nil }
+func (discardAnswerChunks) SuggestionsPending(context.Context, string) error             { return nil }
 
 type allowChatLogs struct{}
 
@@ -143,9 +169,13 @@ func (u *GenerateAnswerUseCase) Execute(ctx context.Context, command GenerateAns
 			slog.Warn("failed to persist chat audit log", "error", err, "requestUUID", command.RequestUUID)
 		}
 	}
-	message, err := u.chat.CompleteChatRequestWithSuggestedQuestions(ctx, command.RequestUUID, command.Session.UUID, answer.AnswerId, answer.Answer, answer.ReasoningContent, command.Session.Model, command.UserID, command.BaseURL, command.Session.SummarizeMode, command.Session.ExploreMode, messages)
+	message, err := u.chat.CompleteChatRequest(ctx, command.RequestUUID, command.Session.UUID, answer.AnswerId, answer.Answer, answer.ReasoningContent, command.Session.Model, command.UserID, command.BaseURL, command.Session.SummarizeMode)
 	if err != nil {
 		return fail("persistence_failed", err)
 	}
-	return GenerateAnswerResult{Answer: *answer, Messages: messages, SuggestedQuestions: message.SuggestedQuestions}, nil
+	var suggested json.RawMessage
+	if command.Session.ExploreMode {
+		suggested = addSuggestions(ctx, u.chat, u.chat.suggestions, u.chunks, message.UUID, command.UserID, answer.Answer, messages)
+	}
+	return GenerateAnswerResult{Answer: *answer, Messages: messages, SuggestedQuestions: suggested}, nil
 }
