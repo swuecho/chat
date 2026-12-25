@@ -34,7 +34,8 @@ type CreateChatFileInput struct {
 	MimeType        string
 }
 
-// CreateChatUpload handles creating a new chat file upload
+// CreateChatUpload adds a file to a chat session owned by input.UserID. Another
+// user's session is reported as not found.
 func (s *ChatFileService) CreateChatUpload(ctx context.Context, input CreateChatFileInput) (ChatFile, error) {
 	// Validate input
 	if input.ChatSessionUuid == "" {
@@ -50,6 +51,16 @@ func (s *ChatFileService) CreateChatUpload(ctx context.Context, input CreateChat
 		return ChatFile{}, domain.Invalid("empty file data")
 	}
 
+	// The session's files are sent to the model, so only its owner may add one.
+	if _, err := s.q.GetChatSessionByUUIDForUser(ctx, sqlc_queries.GetChatSessionByUUIDForUserParams{
+		Uuid: input.ChatSessionUuid, UserID: input.UserID,
+	}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ChatFile{}, domain.NotFound("Chat session", err)
+		}
+		return ChatFile{}, domain.Internal("failed to get chat session", err)
+	}
+
 	slog.Info("Creating chat file upload", "session", input.ChatSessionUuid, "userID", input.UserID)
 
 	upload, err := s.q.CreateChatFile(ctx, sqlc_queries.CreateChatFileParams(input))
@@ -61,15 +72,19 @@ func (s *ChatFileService) CreateChatUpload(ctx context.Context, input CreateChat
 	return ChatFile(upload), nil
 }
 
-// GetChatFile retrieves a chat file by ID
-func (s *ChatFileService) GetChatFile(ctx context.Context, id int32) (ChatFileDetail, error) {
+// GetChatFile retrieves a chat file owned by userID. Another user's file is
+// reported as not found.
+func (s *ChatFileService) GetChatFile(ctx context.Context, id, userID int32) (ChatFileDetail, error) {
 	if id <= 0 {
 		return ChatFileDetail{}, domain.Invalid("invalid file ID")
 	}
+	if userID <= 0 {
+		return ChatFileDetail{}, domain.Invalid("invalid user ID")
+	}
 
-	slog.Info("Retrieving chat file", "id", id)
+	slog.Info("Retrieving chat file", "id", id, "userID", userID)
 
-	file, err := s.q.GetChatFileByID(ctx, id)
+	file, err := s.q.GetChatFileByID(ctx, sqlc_queries.GetChatFileByIDParams{ID: id, UserID: userID})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ChatFileDetail{}, domain.NotFound("Chat file", err)
@@ -80,16 +95,23 @@ func (s *ChatFileService) GetChatFile(ctx context.Context, id int32) (ChatFileDe
 	return ChatFileDetail(file), nil
 }
 
-// DeleteChatFile deletes a chat file by ID
-func (s *ChatFileService) DeleteChatFile(ctx context.Context, id int32) error {
+// DeleteChatFile deletes a chat file owned by userID. Another user's file is
+// reported as not found.
+func (s *ChatFileService) DeleteChatFile(ctx context.Context, id, userID int32) error {
 	if id <= 0 {
 		return domain.Invalid("invalid file ID")
 	}
+	if userID <= 0 {
+		return domain.Invalid("invalid user ID")
+	}
 
-	slog.Info("Deleting chat file", "id", id)
+	slog.Info("Deleting chat file", "id", id, "userID", userID)
 
-	_, err := s.q.DeleteChatFile(ctx, id)
+	_, err := s.q.DeleteChatFile(ctx, sqlc_queries.DeleteChatFileParams{ID: id, UserID: userID})
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.NotFound("Chat file", err)
+		}
 		return domain.Internal("failed to delete chat file", err)
 	}
 

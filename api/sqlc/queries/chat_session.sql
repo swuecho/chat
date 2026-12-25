@@ -54,13 +54,11 @@ WHERE chat_session.user_id = EXCLUDED.user_id
 returning *;
 
 -- name: UpdateChatSessionTopicByUUID :one
-INSERT INTO chat_session(uuid, user_id, topic)
-VALUES ($1, $2, $3)
-ON CONFLICT (uuid)
-DO UPDATE SET
-topic = EXCLUDED.topic,
-updated_at = now()
-returning *;
+UPDATE chat_session
+SET topic = $3,
+    updated_at = now()
+WHERE active = true AND uuid = $1 AND user_id = $2
+RETURNING *;
 
 -- name: DeleteChatSessionByUUID :execrows
 update chat_session set active = false

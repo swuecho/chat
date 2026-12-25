@@ -91,7 +91,7 @@ func (h *ChatFileHandler) ReceiveFile(w http.ResponseWriter, r *http.Request) er
 		MimeType:        mimeType,
 	})
 	if err != nil {
-		return dto.WrapError(err, "failed to create chat file record")
+		return err
 	}
 	return respondJSON(w, http.StatusCreated, fileUploadHTTPResponse{URL: fmt.Sprintf("/download/%d", chatFile.ID),
 		Name: header.Filename, Type: mimeType, Size: fmt.Sprintf("%d", header.Size)})
@@ -103,7 +103,12 @@ func (h *ChatFileHandler) DownloadFile(w http.ResponseWriter, r *http.Request) e
 		return err
 	}
 
-	file, err := h.service.GetChatFile(r.Context(), fileID)
+	userID, err := authenticatedUserID(r)
+	if err != nil {
+		return err
+	}
+
+	file, err := h.service.GetChatFile(r.Context(), fileID, userID)
 	if err != nil {
 		return err
 	}
@@ -122,22 +127,13 @@ func (h *ChatFileHandler) DeleteFile(r *http.Request, _ apicontract.NoBody) (api
 		return apicontract.NoBody{}, err
 	}
 
-	// Verify file ownership before deletion
-	file, err := h.service.GetChatFile(r.Context(), fileID)
-	if err != nil {
-		return apicontract.NoBody{}, dto.WrapError(err, "failed to get chat file")
-	}
-
 	userID, err := authenticatedUserID(r)
 	if err != nil {
 		return apicontract.NoBody{}, err
 	}
-	if file.UserID != userID {
-		return apicontract.NoBody{}, dto.ErrAuthAccessDenied.WithMessage("You do not own this file")
-	}
 
-	if err := h.service.DeleteChatFile(r.Context(), fileID); err != nil {
-		return apicontract.NoBody{}, dto.WrapError(err, "failed to delete chat file")
+	if err := h.service.DeleteChatFile(r.Context(), fileID, userID); err != nil {
+		return apicontract.NoBody{}, err
 	}
 	return apicontract.NoBody{}, nil
 }

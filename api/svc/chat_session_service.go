@@ -249,12 +249,16 @@ func (s *ChatSessionService) GetOwnedChatSession(ctx context.Context, query GetO
 	return chatSessionFromRecord(chatSession), nil
 }
 
-// UpdateChatSessionTopicByUUID updates an existing chat session topic.
+// UpdateChatSessionTopicByUUID renames an active chat session owned by userID.
+// Another user's session is reported as not found.
 func (s *ChatSessionService) UpdateChatSessionTopicByUUID(ctx context.Context, uuid string, userID int32, topic string) (ChatSession, error) {
 	session_u, err := s.q.UpdateChatSessionTopicByUUID(ctx, sqlc_queries.UpdateChatSessionTopicByUUIDParams{
 		Uuid: uuid, UserID: userID, Topic: topic,
 	})
 	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ChatSession{}, domain.NotFound("Chat session", err)
+		}
 		return ChatSession{}, eris.Wrap(err, "failed to update session, ")
 	}
 	return chatSessionFromRecord(session_u), nil
