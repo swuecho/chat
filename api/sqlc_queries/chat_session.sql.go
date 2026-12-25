@@ -689,13 +689,11 @@ func (q *Queries) UpdateChatSession(ctx context.Context, arg UpdateChatSessionPa
 }
 
 const updateChatSessionTopicByUUID = `-- name: UpdateChatSessionTopicByUUID :one
-INSERT INTO chat_session(uuid, user_id, topic)
-VALUES ($1, $2, $3)
-ON CONFLICT (uuid)
-DO UPDATE SET
-topic = EXCLUDED.topic,
-updated_at = now()
-returning id, user_id, uuid, topic, created_at, updated_at, active, model, max_length, temperature, top_p, max_tokens, n, summarize_mode, workspace_id, artifact_enabled, explore_mode
+UPDATE chat_session
+SET topic = $3,
+    updated_at = now()
+WHERE active = true AND uuid = $1 AND user_id = $2
+RETURNING id, user_id, uuid, topic, created_at, updated_at, active, model, max_length, temperature, top_p, max_tokens, n, summarize_mode, workspace_id, artifact_enabled, explore_mode
 `
 
 type UpdateChatSessionTopicByUUIDParams struct {

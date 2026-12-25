@@ -19,9 +19,9 @@ ORDER BY created_at;
 -- name: GetChatFileByID :one
 SELECT id, name, data, created_at, user_id, chat_session_uuid
 FROM chat_file
-WHERE id = $1;
+WHERE id = $1 AND user_id = $2;
 
 -- name: DeleteChatFile :one
 DELETE FROM chat_file
-WHERE id = $1
+WHERE id = $1 AND user_id = $2
 RETURNING *;

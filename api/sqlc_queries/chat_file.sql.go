@@ -47,12 +47,17 @@ func (q *Queries) CreateChatFile(ctx context.Context, arg CreateChatFileParams) 
 
 const deleteChatFile = `-- name: DeleteChatFile :one
 DELETE FROM chat_file
-WHERE id = $1
+WHERE id = $1 AND user_id = $2
 RETURNING id, name, data, created_at, user_id, chat_session_uuid, mime_type
 `
 
-func (q *Queries) DeleteChatFile(ctx context.Context, id int32) (ChatFile, error) {
-	row := q.db.QueryRowContext(ctx, deleteChatFile, id)
+type DeleteChatFileParams struct {
+	ID     int32 `json:"id"`
+	UserID int32 `json:"userId"`
+}
+
+func (q *Queries) DeleteChatFile(ctx context.Context, arg DeleteChatFileParams) (ChatFile, error) {
+	row := q.db.QueryRowContext(ctx, deleteChatFile, arg.ID, arg.UserID)
 	var i ChatFile
 	err := row.Scan(
 		&i.ID,
@@ -69,8 +74,13 @@ func (q *Queries) DeleteChatFile(ctx context.Context, id int32) (ChatFile, error
 const getChatFileByID = `-- name: GetChatFileByID :one
 SELECT id, name, data, created_at, user_id, chat_session_uuid
 FROM chat_file
-WHERE id = $1
+WHERE id = $1 AND user_id = $2
 `
+
+type GetChatFileByIDParams struct {
+	ID     int32 `json:"id"`
+	UserID int32 `json:"userId"`
+}
 
 type GetChatFileByIDRow struct {
 	ID              int32     `json:"id"`
@@ -81,8 +91,8 @@ type GetChatFileByIDRow struct {
 	ChatSessionUuid string    `json:"chatSessionUuid"`
 }
 
-func (q *Queries) GetChatFileByID(ctx context.Context, id int32) (GetChatFileByIDRow, error) {
-	row := q.db.QueryRowContext(ctx, getChatFileByID, id)
+func (q *Queries) GetChatFileByID(ctx context.Context, arg GetChatFileByIDParams) (GetChatFileByIDRow, error) {
+	row := q.db.QueryRowContext(ctx, getChatFileByID, arg.ID, arg.UserID)
 	var i GetChatFileByIDRow
 	err := row.Scan(
 		&i.ID,
